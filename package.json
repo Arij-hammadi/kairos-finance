@@ -13,9 +13,17 @@
     "node": ">=24.15.0 <25",
     "npm": ">=11"
   },
-  "scripts": {
-    "dev:web": "npm run start -w @kairos/web",
-    "build:web": "npm run build -w @kairos/web",
-    "test:web": "npm run test -w @kairos/web"
+"scripts": {
+  "build:shared": "npm run build -w @kairos/shared",
+  "dev:web": "npm run start -w @kairos/web",
+  "dev:api": "npm run dev -w @kairos/api",
+  "build:web": "npm run build -w @kairos/web",
+  "build:api": "npm run build -w @kairos/api",
+  "build": "npm run build:shared && npm run build:api && npm run build:web",
+  "typecheck:api": "npm run typecheck -w @kairos/api",
+  "test:web": "npm run test -w @kairos/web"
+},
+  "devDependencies": {
+    "typescript": "6.0.3"
   }
 }
