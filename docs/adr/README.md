@@ -1,0 +1,20 @@
+# Architecture Decision Records
+
+This folder records the significant architectural decisions of Kairos.
+Format: Context, Decision, Alternatives considered, Consequences (see [ADR 0001](0001-record-architecture-decisions.md)).
+
+| ADR                                                         | Title                                       | Status   | Requirement |
+| ----------------------------------------------------------- | ------------------------------------------- | -------- | ----------- |
+| [0001](0001-record-architecture-decisions.md)               | Record architecture decisions               | Accepted | R5          |
+| [0002](0002-monorepo-with-npm-workspaces.md)                | Monorepo with npm workspaces                | Accepted | R5          |
+| [0003](0003-runtime-and-framework-versions.md)              | Runtime and framework versions              | Accepted | R5          |
+| [0004](0004-simulated-bank-instead-of-real-open-banking.md) | Simulated bank instead of real open banking | Accepted | R1, R3      |
+| [0005](0005-toolchain-security-baseline.md)                 | Toolchain security baseline                 | Accepted | R5          |
+| [0006](0006-hybrid-ai-for-context-reasoning.md)             | Hybrid AI for context reasoning             | Proposed | R3, R4, R5  |
+
+## Adding a decision
+
+1. Copy the structure of an existing ADR into `NNNN-short-title.md` (next number).
+2. Set the status to **Proposed** or **Accepted**.
+3. Add a row to the table above.
+4. Never rewrite an accepted ADR: supersede it with a new one.

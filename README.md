@@ -14,6 +14,10 @@
 - `packages/shared`: shared TypeScript contracts (Context model)
 - `services/ai-engine`: FastAPI + scikit-learn (Isolation Forest, categorization)
 
+## Documentation
+
+- [Architecture Decision Records](docs/adr/README.md): why the project is built the way it is.
+
 ## License
 
 MIT
