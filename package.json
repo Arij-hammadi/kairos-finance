@@ -1,0 +1,17 @@
+{
+  "name": "kairos-finance",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Kairos: a context-aware, non-intrusive personal finance assistant with adaptive security.",
+  "author": "Arij Hammadi",
+  "license": "MIT",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=24.15.0 <25",
+    "npm": ">=11"
+  },
+  "scripts": {}
+}
