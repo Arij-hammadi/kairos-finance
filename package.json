@@ -13,5 +13,9 @@
     "node": ">=24.15.0 <25",
     "npm": ">=11"
   },
-  "scripts": {}
+  "scripts": {
+    "dev:web": "npm run start -w @kairos/web",
+    "build:web": "npm run build -w @kairos/web",
+    "test:web": "npm run test -w @kairos/web"
+  }
 }
