@@ -11,6 +11,7 @@ Format: Context, Decision, Alternatives considered, Consequences (see [ADR 0001]
 | [0004](0004-simulated-bank-instead-of-real-open-banking.md) | Simulated bank instead of real open banking | Accepted | R1, R3      |
 | [0005](0005-toolchain-security-baseline.md)                 | Toolchain security baseline                 | Accepted | R5          |
 | [0006](0006-hybrid-ai-for-context-reasoning.md)             | Hybrid AI for context reasoning             | Proposed | R3, R4, R5  |
+| [0007](0007-configuration-and-database-access.md)           | Configuration and database access           | Accepted | R3, R5      |
 
 ## Adding a decision
 
