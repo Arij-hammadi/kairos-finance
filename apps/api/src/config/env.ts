@@ -1,0 +1,40 @@
+import { existsSync } from 'node:fs';
+import { z } from 'zod';
+
+/**
+ * Local development only: load apps/api/.env if it exists.
+ * In Docker and CI, variables come from the environment and no file is needed.
+ * Variables already set in the environment are never overridden.
+ */
+if (existsSync('.env')) {
+  process.loadEnvFile('.env');
+}
+
+const EnvSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  MONGODB_URI: z
+    .string()
+    .regex(/^mongodb(\+srv)?:\/\/.+/, 'must start with mongodb:// or mongodb+srv://'),
+  MONGODB_DB_NAME: z.string().min(1).default('kairos_dev'),
+});
+
+export type Env = z.infer<typeof EnvSchema>;
+
+function loadEnv(): Env {
+  const result = EnvSchema.safeParse(process.env);
+
+  if (!result.success) {
+    // Report WHICH variables are invalid, never their VALUES (they may be secrets).
+    console.error('[config] Invalid environment configuration:');
+    for (const issue of result.error.issues) {
+      console.error(`  - ${issue.path.join('.')}: ${issue.message}`);
+    }
+    process.exit(1);
+  }
+
+  // Frozen: configuration cannot be modified at runtime.
+  return Object.freeze(result.data);
+}
+
+export const env = loadEnv();
