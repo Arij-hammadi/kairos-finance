@@ -1,9 +1,13 @@
 import express, { type Express } from 'express';
+import helmet from 'helmet';
+import { requestLogger } from './middleware/request-logger.js';
+import { globalRateLimiter } from './middleware/rate-limit.js';
+import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { healthRouter } from './routes/health.routes.js';
 
 /**
  * Builds the Express application without starting the HTTP server.
- * Keeping creation separate from listening makes the app testable (Step 13).
+ * Middleware order matters: each one only sees requests the previous ones let through.
  */
 export function createApp(): Express {
   const app = express();
@@ -11,10 +15,32 @@ export function createApp(): Express {
   // Do not advertise the framework (reduces fingerprinting by attackers).
   app.disable('x-powered-by');
 
-  // Parse JSON bodies, with a size limit to mitigate payload-based DoS.
+  // 1. Request ID + logging first, so even rejected requests leave a trace.
+  app.use(requestLogger);
+
+  // 2. Security headers. The API only serves JSON, so the strictest CSP applies.
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        useDefaults: false,
+        directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
+      },
+      frameguard: { action: 'deny' },
+    }),
+  );
+
+  // 3. Rate limiting before body parsing: floods are rejected cheaply.
+  app.use(globalRateLimiter);
+
+  // 4. Parse JSON bodies, with a size limit to mitigate payload-based DoS.
   app.use(express.json({ limit: '100kb' }));
 
+  // 5. Routes.
   app.use('/api/health', healthRouter);
+
+  // 6. Nothing matched: JSON 404.  7. Central error handler (always last).
+  app.use(notFoundHandler);
+  app.use(errorHandler);
 
   return app;
 }

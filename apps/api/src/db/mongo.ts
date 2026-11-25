@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { logger } from '../lib/logger.js';
 
 /**
  * NoSQL injection protection: query filters built from user input cannot contain
@@ -20,10 +21,10 @@ export async function connectToDatabase(uri: string, dbName: string): Promise<vo
   await mongoose.connection.db?.command({ ping: 1 });
 
   // Log the database name only, never the URI (it contains the password).
-  console.log(`[db] connected to MongoDB (database: ${dbName})`);
+  logger.info({ database: dbName }, 'connected to MongoDB');
 }
 
 export async function disconnectFromDatabase(): Promise<void> {
   await mongoose.disconnect();
-  console.log('[db] disconnected');
+  logger.info('disconnected from MongoDB');
 }

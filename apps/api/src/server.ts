@@ -1,6 +1,7 @@
 import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { connectToDatabase, disconnectFromDatabase } from './db/mongo.js';
+import { logger } from './lib/logger.js';
 
 async function main(): Promise<void> {
   // Fail fast: never accept requests if the database is unreachable.
@@ -8,7 +9,7 @@ async function main(): Promise<void> {
 
   const app = createApp();
   const server = app.listen(env.PORT, () => {
-    console.log(`[api] listening on http://localhost:${env.PORT} (${env.NODE_ENV})`);
+    logger.info({ port: env.PORT, env: env.NODE_ENV }, 'api listening');
   });
 
   let shuttingDown = false;
@@ -20,7 +21,7 @@ async function main(): Promise<void> {
   function shutdown(signal: string): void {
     if (shuttingDown) return;
     shuttingDown = true;
-    console.log(`[api] ${signal} received, shutting down...`);
+    logger.info({ signal }, 'shutting down');
 
     // Safety net: force exit if something hangs for more than 10 s.
     setTimeout(() => process.exit(1), 10_000).unref();
@@ -38,6 +39,9 @@ async function main(): Promise<void> {
 
 main().catch((error: unknown) => {
   // Print the message only: full error objects may include connection details.
-  console.error('[api] failed to start:', error instanceof Error ? error.message : error);
+  logger.fatal(
+    { reason: error instanceof Error ? error.message : String(error) },
+    'failed to start',
+  );
   process.exit(1);
 });

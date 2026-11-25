@@ -13,6 +13,9 @@ if (existsSync('.env')) {
 const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  /** Max requests per IP per 15-minute window (all routes). */
+  RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(300),
   MONGODB_URI: z
     .string()
     .regex(/^mongodb(\+srv)?:\/\/.+/, 'must start with mongodb:// or mongodb+srv://'),
@@ -26,6 +29,7 @@ function loadEnv(): Env {
 
   if (!result.success) {
     // Report WHICH variables are invalid, never their VALUES (they may be secrets).
+    // console is used here on purpose: the logger depends on this configuration.
     console.error('[config] Invalid environment configuration:');
     for (const issue of result.error.issues) {
       console.error(`  - ${issue.path.join('.')}: ${issue.message}`);
