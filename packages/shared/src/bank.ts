@@ -42,3 +42,8 @@ export interface BankAccountsResponse {
 export interface BankTransactionsResponse {
   transactions: BankTransaction[];
 }
+
+/** Returned by Kairos when a bank account is linked. */
+export interface BankLinkResponse {
+  accounts: BankAccount[];
+}
