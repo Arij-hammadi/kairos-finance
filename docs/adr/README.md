@@ -19,6 +19,7 @@ Format: Context, Decision, Alternatives considered, Consequences (see [ADR 0001]
 | [0012](0012-built-in-authentication-instead-of-external-idp.md) | Built-in authentication instead of an external identity provider | Accepted | R4, R5      |
 | [0013](0013-bank-connector-and-financial-context.md)            | Bank connector and financial context                             | Accepted | R2, R3      |
 | [0014](0014-security-signal-acquisition.md)                     | Security signal acquisition                                      | Accepted | R2, R3      |
+| [0015](0015-login-history-and-rule-based-risk.md)               | Login history and rule-based risk                                | Accepted | R2, R3, R4  |
 
 ## Adding a decision
 
