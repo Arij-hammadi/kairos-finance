@@ -59,9 +59,14 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
 
   const { status, code, message } = toPublicError(err);
 
-  // Full details (including stack trace) go to the logs only.
+  // Expected server-side failures (e.g. bank unavailable) are logged without a stack trace;
+  // unexpected errors (bugs) are logged in full, so real incidents stand out.
   if (status >= 500) {
-    req.log.error({ err }, 'unhandled error');
+    if (err instanceof HttpError) {
+      req.log.warn({ code, status }, 'expected server-side failure');
+    } else {
+      req.log.error({ err }, 'unhandled error');
+    }
   }
 
   const body: ApiErrorBody = { error: { code, message, requestId: String(req.id) } };
