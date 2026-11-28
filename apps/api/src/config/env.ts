@@ -20,6 +20,12 @@ const EnvSchema = z.object({
   LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(10),
   /** Default session lifetime; the context engine may shorten it (Step 9). */
   SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(24).default(8),
+  /** AES-256-GCM key protecting TOTP secrets at rest. Required: no default on purpose. */
+  TOTP_ENCRYPTION_KEY: z.string().refine((value) => Buffer.from(value, 'base64').length === 32, {
+    message: 'must be 32 random bytes encoded in base64',
+  }),
+  /** Name shown in authenticator apps. */
+  TOTP_ISSUER: z.string().min(1).default('Kairos'),
   MONGODB_URI: z
     .string()
     .regex(/^mongodb(\+srv)?:\/\/.+/, 'must start with mongodb:// or mongodb+srv://'),

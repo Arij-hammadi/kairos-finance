@@ -13,6 +13,15 @@ const userSchema = new Schema(
     },
     // Never loaded unless explicitly requested with .select('+passwordHash').
     passwordHash: { type: String, required: true, select: false },
+
+    // --- Two-factor authentication (TOTP) ---
+    mfaEnabled: { type: Boolean, required: true, default: false },
+    // AES-256-GCM encrypted secrets (see lib/encryption.ts); never loaded by default.
+    mfaSecretEnc: { type: String, select: false },
+    // Secret during enrollment, activated only after a first valid code.
+    mfaPendingSecretEnc: { type: String, select: false },
+    // Last accepted time-step counter: a code can never be used twice (replay protection).
+    mfaLastUsedCounter: { type: Number, default: null },
   },
   { timestamps: true },
 );

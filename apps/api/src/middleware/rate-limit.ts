@@ -36,3 +36,24 @@ export const loginRateLimiter = rateLimit({
     );
   },
 });
+
+/**
+ * Brute-force protection for second-factor codes, per IP. Complements the per-session
+ * limit, which an attacker could otherwise reset by logging in again.
+ */
+export const mfaRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  skipSuccessfulRequests: true,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  handler: (_req, _res, next) => {
+    next(
+      new HttpError(
+        429,
+        'too_many_mfa_attempts',
+        'Too many failed verification attempts. Please try again later.',
+      ),
+    );
+  },
+});

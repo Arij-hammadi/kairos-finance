@@ -1,24 +1,34 @@
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler } from 'express';
 import { HttpError } from '../lib/http-error.js';
+import { readSessionToken } from '../lib/session-cookie.js';
 import { findActiveSession } from '../services/session.service.js';
 
-export const SESSION_COOKIE = 'kairos_sid';
-
-/**
- * Allows the request only with a valid, unexpired session cookie.
- * Missing, unknown and expired sessions all get the same 401 response (no hints).
- */
-export const requireAuth: RequestHandler = async (req, _res, next) => {
-  const token: unknown = req.cookies?.[SESSION_COOKIE];
-  if (typeof token !== 'string' || token.length === 0) {
-    throw new HttpError(401, 'unauthenticated', 'Authentication required.');
-  }
-
-  const session = await findActiveSession(token);
+/** Loads the active session from the cookie, or fails with a generic 401 (no hints). */
+async function loadSession(req: Request) {
+  const token = readSessionToken(req);
+  const session = token ? await findActiveSession(token) : null;
   if (!session) {
     throw new HttpError(401, 'unauthenticated', 'Authentication required.');
   }
+  return session;
+}
 
+/** Fully authenticated sessions only: a pending second factor grants nothing. */
+export const requireAuth: RequestHandler = async (req, _res, next) => {
+  const session = await loadSession(req);
+  if (session.mfaPending) {
+    throw new HttpError(401, 'mfa_required', 'Two-factor verification required.');
+  }
+  req.auth = { userId: session.userId.toString(), sessionId: session._id.toString() };
+  next();
+};
+
+/** Pending second-factor sessions only (guards /mfa/verify). */
+export const requirePendingMfa: RequestHandler = async (req, _res, next) => {
+  const session = await loadSession(req);
+  if (!session.mfaPending) {
+    throw new HttpError(409, 'mfa_not_pending', 'No two-factor verification is pending.');
+  }
   req.auth = { userId: session.userId.toString(), sessionId: session._id.toString() };
   next();
 };

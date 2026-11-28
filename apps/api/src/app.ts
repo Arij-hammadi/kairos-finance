@@ -6,6 +6,7 @@ import { globalRateLimiter } from './middleware/rate-limit.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { authRouter } from './routes/auth.routes.js';
 import { healthRouter } from './routes/health.routes.js';
+import { mfaRouter } from './routes/mfa.routes.js';
 
 /**
  * Builds the Express application without starting the HTTP server.
@@ -38,8 +39,9 @@ export function createApp(): Express {
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
 
-  // 5. Routes.
+  // 5. Routes (most specific paths first).
   app.use('/api/health', healthRouter);
+  app.use('/api/auth/mfa', mfaRouter);
   app.use('/api/auth', authRouter);
 
   // 6. Nothing matched: JSON 404.  7. Central error handler (always last).

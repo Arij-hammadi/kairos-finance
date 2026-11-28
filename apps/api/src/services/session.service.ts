@@ -3,6 +3,11 @@ import { env } from '../config/env.js';
 import { generateToken, hashToken } from '../lib/tokens.js';
 import { Session } from '../models/session.model.js';
 
+/** A pending (second factor) session lives just long enough to type a code. */
+const MFA_PENDING_TTL_MS = 5 * 60 * 1000;
+/** After this many wrong codes, the pending session is destroyed. */
+export const MAX_FAILED_MFA_ATTEMPTS = 5;
+
 export interface CreatedSession {
   /** Raw token: sent once to the client in a cookie, never stored. */
   token: string;
@@ -10,10 +15,15 @@ export interface CreatedSession {
 }
 
 /** Creates a new session. A fresh token per login prevents session fixation. */
-export async function createSession(userId: Types.ObjectId): Promise<CreatedSession> {
+export async function createSession(
+  userId: Types.ObjectId,
+  options: { mfaPending?: boolean } = {},
+): Promise<CreatedSession> {
+  const mfaPending = options.mfaPending ?? false;
   const token = generateToken();
-  const expiresAt = new Date(Date.now() + env.SESSION_TTL_HOURS * 60 * 60 * 1000);
-  await Session.create({ userId, tokenHash: hashToken(token), expiresAt });
+  const ttlMs = mfaPending ? MFA_PENDING_TTL_MS : env.SESSION_TTL_HOURS * 60 * 60 * 1000;
+  const expiresAt = new Date(Date.now() + ttlMs);
+  await Session.create({ userId, tokenHash: hashToken(token), mfaPending, expiresAt });
   return { token, expiresAt };
 }
 
@@ -30,4 +40,16 @@ export async function findActiveSession(token: string) {
 /** Deletes the session server-side: the token becomes useless immediately. */
 export async function deleteSession(token: string): Promise<void> {
   await Session.deleteOne({ tokenHash: hashToken(token) });
+}
+
+/** Counts a wrong second-factor code; destroys the pending session at the limit. */
+export async function recordFailedMfaAttempt(sessionId: string): Promise<void> {
+  const session = await Session.findByIdAndUpdate(
+    sessionId,
+    { $inc: { failedMfaAttempts: 1 } },
+    { returnDocument: 'after' },
+  );
+  if (session && session.failedMfaAttempts >= MAX_FAILED_MFA_ATTEMPTS) {
+    await Session.deleteOne({ _id: session._id });
+  }
 }

@@ -1,11 +1,16 @@
-import { Router, type CookieOptions } from 'express';
+import { Router } from 'express';
 import { z } from 'zod';
-import { type AuthResponse, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@kairos/shared';
-import { env } from '../config/env.js';
+import {
+  type AuthResponse,
+  type LoginResponse,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+} from '@kairos/shared';
 import { HttpError } from '../lib/http-error.js';
 import { hashPassword, verifyPassword } from '../lib/password.js';
+import { clearSessionCookie, readSessionToken, setSessionCookie } from '../lib/session-cookie.js';
 import { loginRateLimiter } from '../middleware/rate-limit.js';
-import { requireAuth, SESSION_COOKIE } from '../middleware/require-auth.js';
+import { requireAuth } from '../middleware/require-auth.js';
 import { validateBody } from '../middleware/validate.js';
 import { User } from '../models/user.model.js';
 import { createSession, deleteSession } from '../services/session.service.js';
@@ -26,17 +31,6 @@ const loginSchema = z.object({
 
 type RegisterInput = z.infer<typeof registerSchema>;
 type LoginInput = z.infer<typeof loginSchema>;
-
-/** Session cookie: unreadable by JavaScript, same-site only, HTTPS-only in production. */
-function sessionCookieOptions(expiresAt: Date): CookieOptions {
-  return {
-    httpOnly: true,
-    secure: env.NODE_ENV === 'production',
-    sameSite: 'strict',
-    path: '/api',
-    expires: expiresAt,
-  };
-}
 
 /** MongoDB duplicate key error (unique index violation). */
 function isDuplicateKeyError(err: unknown): boolean {
@@ -76,21 +70,34 @@ authRouter.post('/login', loginRateLimiter, validateBody(loginSchema), async (re
     throw new HttpError(401, 'invalid_credentials', 'Invalid email or password.');
   }
 
-  const { token, expiresAt } = await createSession(user._id);
-  res.cookie(SESSION_COOKIE, token, sessionCookieOptions(expiresAt));
-  req.log.info({ userId: user.id, event: 'login_succeeded' }, 'login succeeded');
+  // ADAPTATION HOOK (R4): Step 9 replaces this with a context/risk-based decision,
+  // so that a familiar context logs in smoothly and a suspicious one is challenged.
+  const mfaRequired = user.mfaEnabled;
 
-  const body: AuthResponse = { user: { id: user.id, email: user.email } };
+  if (mfaRequired) {
+    // Pending session: grants access to /mfa/verify only, for 5 minutes.
+    const { token, expiresAt } = await createSession(user._id, { mfaPending: true });
+    setSessionCookie(res, token, expiresAt);
+    req.log.info({ userId: user.id, event: 'login_mfa_challenge' }, 'second factor required');
+    const body: LoginResponse = { status: 'mfa_required' };
+    res.json(body);
+    return;
+  }
+
+  const { token, expiresAt } = await createSession(user._id);
+  setSessionCookie(res, token, expiresAt);
+  req.log.info({ userId: user.id, event: 'login_succeeded' }, 'login succeeded');
+  const body: LoginResponse = { status: 'authenticated', user: { id: user.id, email: user.email } };
   res.json(body);
 });
 
 authRouter.post('/logout', async (req, res) => {
-  const token: unknown = req.cookies?.[SESSION_COOKIE];
-  if (typeof token === 'string' && token.length > 0) {
+  const token = readSessionToken(req);
+  if (token) {
     // Server-side revocation: a copied cookie becomes useless immediately.
     await deleteSession(token);
   }
-  res.clearCookie(SESSION_COOKIE, { path: '/api' });
+  clearSessionCookie(res);
   res.status(204).end();
 });
 
