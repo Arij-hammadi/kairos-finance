@@ -5,6 +5,8 @@ import { requestLogger } from './middleware/request-logger.js';
 import { globalRateLimiter } from './middleware/rate-limit.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { authRouter } from './routes/auth.routes.js';
+import { bankRouter } from './routes/bank.routes.js';
+import { contextRouter } from './routes/context.routes.js';
 import { healthRouter } from './routes/health.routes.js';
 import { mfaRouter } from './routes/mfa.routes.js';
 
@@ -43,6 +45,8 @@ export function createApp(): Express {
   app.use('/api/health', healthRouter);
   app.use('/api/auth/mfa', mfaRouter);
   app.use('/api/auth', authRouter);
+  app.use('/api/bank', bankRouter);
+  app.use('/api/context', contextRouter);
 
   // 6. Nothing matched: JSON 404.  7. Central error handler (always last).
   app.use(notFoundHandler);

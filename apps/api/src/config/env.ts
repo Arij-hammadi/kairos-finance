@@ -26,6 +26,9 @@ const EnvSchema = z.object({
   }),
   /** Name shown in authenticator apps. */
   TOTP_ISSUER: z.string().min(1).default('Kairos'),
+  /** Bank (open-banking provider) base URL and the API key Kairos presents to it. */
+  MOCK_BANK_URL: z.url().default('http://localhost:4000'),
+  MOCK_BANK_API_KEY: z.string().min(32, 'must be at least 32 characters'),
   MONGODB_URI: z
     .string()
     .regex(/^mongodb(\+srv)?:\/\/.+/, 'must start with mongodb:// or mongodb+srv://'),

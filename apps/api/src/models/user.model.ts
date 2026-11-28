@@ -22,6 +22,10 @@ const userSchema = new Schema(
     mfaPendingSecretEnc: { type: String, select: false },
     // Last accepted time-step counter: a code can never be used twice (replay protection).
     mfaLastUsedCounter: { type: Number, default: null },
+
+    // --- Bank link (open-banking consent, simulated) ---
+    // Random customer reference at the bank; null when no bank is linked.
+    bankCustomerId: { type: String, default: null },
   },
   { timestamps: true },
 );
