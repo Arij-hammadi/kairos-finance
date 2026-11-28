@@ -14,6 +14,7 @@ Format: Context, Decision, Alternatives considered, Consequences (see [ADR 0001]
 | [0007](0007-configuration-and-database-access.md)           | Configuration and database access           | Accepted | R3, R5      |
 | [0008](0008-api-hardening-baseline.md)                      | API hardening baseline                      | Accepted | R5          |
 | [0009](0009-authentication-and-sessions.md)                 | Authentication and sessions                 | Accepted | R1, R4, R5  |
+| [0010](0010-totp-second-factor.md)                          | TOTP second factor with encrypted secrets   | Accepted | R1, R4, R5  |
 
 ## Adding a decision
 
