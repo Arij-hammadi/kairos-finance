@@ -3,18 +3,20 @@
 This folder records the significant architectural decisions of Kairos.
 Format: Context, Decision, Alternatives considered, Consequences (see [ADR 0001](0001-record-architecture-decisions.md)).
 
-| ADR                                                         | Title                                       | Status   | Requirement |
-| ----------------------------------------------------------- | ------------------------------------------- | -------- | ----------- |
-| [0001](0001-record-architecture-decisions.md)               | Record architecture decisions               | Accepted | R5          |
-| [0002](0002-monorepo-with-npm-workspaces.md)                | Monorepo with npm workspaces                | Accepted | R5          |
-| [0003](0003-runtime-and-framework-versions.md)              | Runtime and framework versions              | Accepted | R5          |
-| [0004](0004-simulated-bank-instead-of-real-open-banking.md) | Simulated bank instead of real open banking | Accepted | R1, R3      |
-| [0005](0005-toolchain-security-baseline.md)                 | Toolchain security baseline                 | Accepted | R5          |
-| [0006](0006-hybrid-ai-for-context-reasoning.md)             | Hybrid AI for context reasoning             | Proposed | R3, R4, R5  |
-| [0007](0007-configuration-and-database-access.md)           | Configuration and database access           | Accepted | R3, R5      |
-| [0008](0008-api-hardening-baseline.md)                      | API hardening baseline                      | Accepted | R5          |
-| [0009](0009-authentication-and-sessions.md)                 | Authentication and sessions                 | Accepted | R1, R4, R5  |
-| [0010](0010-totp-second-factor.md)                          | TOTP second factor with encrypted secrets   | Accepted | R1, R4, R5  |
+| ADR                                                             | Title                                                            | Status   | Requirement |
+| --------------------------------------------------------------- | ---------------------------------------------------------------- | -------- | ----------- |
+| [0001](0001-record-architecture-decisions.md)                   | Record architecture decisions                                    | Accepted | R5          |
+| [0002](0002-monorepo-with-npm-workspaces.md)                    | Monorepo with npm workspaces                                     | Accepted | R5          |
+| [0003](0003-runtime-and-framework-versions.md)                  | Runtime and framework versions                                   | Accepted | R5          |
+| [0004](0004-simulated-bank-instead-of-real-open-banking.md)     | Simulated bank instead of real open banking                      | Accepted | R1, R3      |
+| [0005](0005-toolchain-security-baseline.md)                     | Toolchain security baseline                                      | Accepted | R5          |
+| [0006](0006-hybrid-ai-for-context-reasoning.md)                 | Hybrid AI for context reasoning                                  | Proposed | R3, R4, R5  |
+| [0007](0007-configuration-and-database-access.md)               | Configuration and database access                                | Accepted | R3, R5      |
+| [0008](0008-api-hardening-baseline.md)                          | API hardening baseline                                           | Accepted | R5          |
+| [0009](0009-authentication-and-sessions.md)                     | Authentication and sessions                                      | Accepted | R1, R4, R5  |
+| [0010](0010-totp-second-factor.md)                              | TOTP second factor with encrypted secrets                        | Accepted | R1, R4, R5  |
+| [0011](0011-mock-bank-design.md)                                | Mock bank design                                                 | Accepted | R2, R3      |
+| [0012](0012-built-in-authentication-instead-of-external-idp.md) | Built-in authentication instead of an external identity provider | Accepted | R4, R5      |
 
 ## Adding a decision
 
