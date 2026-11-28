@@ -10,7 +10,7 @@ if (existsSync('.env')) {
   process.loadEnvFile('.env');
 }
 
-const EnvSchema = z.object({
+const BaseEnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
@@ -29,11 +29,24 @@ const EnvSchema = z.object({
   /** Bank (open-banking provider) base URL and the API key Kairos presents to it. */
   MOCK_BANK_URL: z.url().default('http://localhost:4000'),
   MOCK_BANK_API_KEY: z.string().min(32, 'must be at least 32 characters'),
+  /** Demo only: accept X-Demo-Ip to simulate a client IP. Forbidden in production. */
+  DEMO_MODE: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+  /** Time zone used when neither the client nor the IP location provides one. */
+  DEFAULT_TIMEZONE: z.string().default('Africa/Tunis'),
   MONGODB_URI: z
     .string()
     .regex(/^mongodb(\+srv)?:\/\/.+/, 'must start with mongodb:// or mongodb+srv://'),
   MONGODB_DB_NAME: z.string().min(1).default('kairos_dev'),
 });
+
+/** Cross-variable safety rules. */
+const EnvSchema = BaseEnvSchema.refine(
+  (value) => !(value.NODE_ENV === 'production' && value.DEMO_MODE),
+  { message: 'DEMO_MODE must never be enabled in production', path: ['DEMO_MODE'] },
+);
 
 export type Env = z.infer<typeof EnvSchema>;
 

@@ -1,5 +1,6 @@
 import { Router } from 'express';
-import type { FinancialContext } from '@kairos/shared';
+import type { ContextSignalsView, FinancialContext } from '@kairos/shared';
+import { acquireSignals, toSignalsView } from '../lib/context-signals.js';
 import { requireAuth } from '../middleware/require-auth.js';
 import { getLinkedCustomerId, loadBankSnapshot } from '../services/bank.service.js';
 import { computeFinancialContext } from '../services/financial-context.service.js';
@@ -13,5 +14,11 @@ contextRouter.get('/financial', async (req, res) => {
   const now = new Date();
   const { accounts, transactions } = await loadBankSnapshot(customerId, now);
   const body: FinancialContext = computeFinancialContext(accounts, transactions, now);
+  res.json(body);
+});
+
+/** What the server perceives about the current request (transparency, testing). */
+contextRouter.get('/signals', (req, res) => {
+  const body: ContextSignalsView = toSignalsView(acquireSignals(req));
   res.json(body);
 });
