@@ -16,6 +16,10 @@ const EnvSchema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   /** Max requests per IP per 15-minute window (all routes). */
   RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(300),
+  /** Max FAILED login attempts per IP per 15-minute window. */
+  LOGIN_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(10),
+  /** Default session lifetime; the context engine may shorten it (Step 9). */
+  SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(24).default(8),
   MONGODB_URI: z
     .string()
     .regex(/^mongodb(\+srv)?:\/\/.+/, 'must start with mongodb:// or mongodb+srv://'),

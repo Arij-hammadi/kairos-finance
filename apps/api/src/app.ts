@@ -1,8 +1,10 @@
+import cookieParser from 'cookie-parser';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { requestLogger } from './middleware/request-logger.js';
 import { globalRateLimiter } from './middleware/rate-limit.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
+import { authRouter } from './routes/auth.routes.js';
 import { healthRouter } from './routes/health.routes.js';
 
 /**
@@ -32,11 +34,13 @@ export function createApp(): Express {
   // 3. Rate limiting before body parsing: floods are rejected cheaply.
   app.use(globalRateLimiter);
 
-  // 4. Parse JSON bodies, with a size limit to mitigate payload-based DoS.
+  // 4. Parse JSON bodies (size-limited) and cookies (session token).
   app.use(express.json({ limit: '100kb' }));
+  app.use(cookieParser());
 
   // 5. Routes.
   app.use('/api/health', healthRouter);
+  app.use('/api/auth', authRouter);
 
   // 6. Nothing matched: JSON 404.  7. Central error handler (always last).
   app.use(notFoundHandler);
