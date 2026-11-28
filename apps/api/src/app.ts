@@ -9,6 +9,7 @@ import { bankRouter } from './routes/bank.routes.js';
 import { contextRouter } from './routes/context.routes.js';
 import { healthRouter } from './routes/health.routes.js';
 import { mfaRouter } from './routes/mfa.routes.js';
+import { securityRouter } from './routes/security.routes.js';
 
 /**
  * Builds the Express application without starting the HTTP server.
@@ -47,6 +48,7 @@ export function createApp(): Express {
   app.use('/api/auth', authRouter);
   app.use('/api/bank', bankRouter);
   app.use('/api/context', contextRouter);
+  app.use('/api/security', securityRouter);
 
   // 6. Nothing matched: JSON 404.  7. Central error handler (always last).
   app.use(notFoundHandler);

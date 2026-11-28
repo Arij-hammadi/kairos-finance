@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import QRCode from 'qrcode';
 import { z } from 'zod';
 import type { LoginResponse, MfaSetupResponse } from '@kairos/shared';
+import { acquireSignals } from '../lib/context-signals.js';
 import { decryptSecret, encryptSecret } from '../lib/encryption.js';
 import { HttpError } from '../lib/http-error.js';
 import { readSessionToken, setSessionCookie } from '../lib/session-cookie.js';
@@ -11,6 +12,11 @@ import { mfaRateLimiter } from '../middleware/rate-limit.js';
 import { requireAuth, requirePendingMfa } from '../middleware/require-auth.js';
 import { validateBody } from '../middleware/validate.js';
 import { User } from '../models/user.model.js';
+import {
+  evaluateLoginRisk,
+  recordLoginEvent,
+  registerDevice,
+} from '../services/security-context.service.js';
 import {
   createSession,
   deleteSession,
@@ -116,11 +122,16 @@ mfaRouter.post(
       throw new HttpError(401, 'unauthenticated', 'Authentication required.');
     }
 
+    const signals = acquireSignals(req);
+    const evaluation = await evaluateLoginRisk(user._id, signals);
+
     const secret = decryptSecret(user.mfaSecretEnc, user.id);
     const counter = verifyTotpCode(secret, code, user.mfaLastUsedCounter ?? null);
 
     if (counter === null || !(await consumeCounter(user.id, counter))) {
       await recordFailedMfaAttempt(auth.sessionId);
+      // Counts towards "failed attempts in the last hour".
+      await recordLoginEvent(user._id, signals, 'mfa_failed', evaluation);
       req.log.warn({ userId: user.id, event: 'mfa_failed' }, 'second factor failed');
       throw new HttpError(401, 'invalid_mfa_code', 'The verification code is invalid.');
     }
@@ -132,6 +143,10 @@ mfaRouter.post(
     }
     const { token, expiresAt } = await createSession(user._id);
     setSessionCookie(res, token, expiresAt);
+
+    // Fully authenticated: only now does the device become trusted.
+    await recordLoginEvent(user._id, signals, 'succeeded', evaluation);
+    await registerDevice(user._id, signals);
 
     req.log.info({ userId: user.id, event: 'login_succeeded', mfa: true }, 'login succeeded');
     const body: LoginResponse = {
