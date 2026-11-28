@@ -19,14 +19,17 @@
     "dev:api": "npm run dev -w @kairos/api",
     "build:web": "npm run build -w @kairos/web",
     "build:api": "npm run build -w @kairos/api",
-    "build": "npm run build:shared && npm run build:api && npm run build:web",
+    "build": "npm run build:shared && npm run build:api && npm run build:bank && npm run build:web",
     "typecheck:api": "npm run typecheck -w @kairos/api",
     "test:web": "npm run test -w @kairos/web -- --watch=false",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "prepare": "husky"
+    "prepare": "husky",
+    "dev:bank": "npm run dev -w @kairos/mock-bank",
+    "build:bank": "npm run build -w @kairos/mock-bank",
+    "typecheck:bank": "npm run typecheck -w @kairos/mock-bank"
   },
   "devDependencies": {
     "@commitlint/cli": "21.2.4",
