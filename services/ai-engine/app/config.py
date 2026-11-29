@@ -2,6 +2,7 @@
 
 import sys
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field, SecretStr, ValidationError
@@ -26,6 +27,8 @@ class Settings(BaseSettings):
     log_level: Literal["critical", "error", "warning", "info", "debug"] = "info"
     # Shared secret presented by the Kairos API in X-Api-Key. Required: no default.
     api_key: SecretStr = Field(min_length=32)
+    # Trained model files (produced locally by the training scripts, never committed).
+    models_dir: Path = Path("models")
 
 
 def format_errors(error: ValidationError) -> list[str]:
