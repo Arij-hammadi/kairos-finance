@@ -47,16 +47,28 @@ export interface FinancialContext {
 
 /** Whether the user is receptive to non-urgent messages right now. */
 export interface ReceptivityContext {
+  /** Hour of the day (0-23) in the user's effective time zone. */
+  localHour: number;
+  /** Night-time window during which non-urgent messages are held back. */
   quietHours: boolean;
+  /** Tips dismissed today (filled by the finance features, Step 10). */
   dismissedTipsToday: number;
+  /** True when a non-urgent message may be shown now. Urgent alerts ignore this. */
+  receptive: boolean;
 }
+
+/** Why the financial part is present or missing (lets the UI explain it). */
+export const FINANCIAL_STATUSES = ['available', 'bank_not_linked', 'bank_unavailable'] as const;
+export type FinancialStatus = (typeof FINANCIAL_STATUSES)[number];
 
 /** Unified context object produced by the Context Engine. */
 export interface KairosContext {
   userId: string;
   /** ISO 8601 timestamp of the evaluation. */
   evaluatedAt: string;
+  /** Risk of the current session: login risk plus any drift since login. */
   security: SecurityContext;
   financial: FinancialContext | null;
+  financialStatus: FinancialStatus;
   receptivity: ReceptivityContext;
 }
