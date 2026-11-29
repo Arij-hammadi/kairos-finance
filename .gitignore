@@ -20,6 +20,8 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .ipynb_checkpoints/
+# Trained models: produced locally, never committed (pickle can execute code)
+services/ai-engine/models/
 
 # ---- Logs ----
 logs/
