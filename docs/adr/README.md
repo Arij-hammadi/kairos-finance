@@ -22,6 +22,7 @@ Format: Context, Decision, Alternatives considered, Consequences (see [ADR 0001]
 | [0015](0015-login-history-and-rule-based-risk.md)                 | Login history and rule-based risk                                | Accepted | R2, R3, R4  |
 | [0016](0016-unified-context-and-continuous-session-evaluation.md) | Unified context and continuous session evaluation                | Accepted | R1, R2, R3  |
 | [0017](0017-python-ai-engine-service.md)                          | Python AI engine service                                         | Accepted | R5          |
+| [0018](0018-login-anomaly-model.md)                               | Login anomaly model                                              | Accepted | R3, R5      |
 
 ## Adding a decision
 
