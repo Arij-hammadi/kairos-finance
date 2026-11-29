@@ -1,4 +1,5 @@
 import mongoose, { type Types } from 'mongoose';
+import type { SecurityLevel } from '@kairos/shared';
 import { env } from '../config/env.js';
 import { generateToken, hashToken } from '../lib/tokens.js';
 import { Session } from '../models/session.model.js';
@@ -7,6 +8,15 @@ import { Session } from '../models/session.model.js';
 const MFA_PENDING_TTL_MS = 5 * 60 * 1000;
 /** After this many wrong codes, the pending session is destroyed. */
 export const MAX_FAILED_MFA_ATTEMPTS = 5;
+
+/** Security context recorded at login: the baseline for drift detection. */
+export interface SessionSecuritySnapshot {
+  riskScore: number;
+  riskLevel: SecurityLevel;
+  reasons: string[];
+  country: string | null;
+  deviceIdHash: string | null;
+}
 
 export interface CreatedSession {
   /** Raw token: sent once to the client in a cookie, never stored. */
@@ -17,13 +27,19 @@ export interface CreatedSession {
 /** Creates a new session. A fresh token per login prevents session fixation. */
 export async function createSession(
   userId: Types.ObjectId,
-  options: { mfaPending?: boolean } = {},
+  options: { mfaPending?: boolean; security?: SessionSecuritySnapshot } = {},
 ): Promise<CreatedSession> {
   const mfaPending = options.mfaPending ?? false;
   const token = generateToken();
   const ttlMs = mfaPending ? MFA_PENDING_TTL_MS : env.SESSION_TTL_HOURS * 60 * 60 * 1000;
   const expiresAt = new Date(Date.now() + ttlMs);
-  await Session.create({ userId, tokenHash: hashToken(token), mfaPending, expiresAt });
+  await Session.create({
+    userId,
+    tokenHash: hashToken(token),
+    mfaPending,
+    expiresAt,
+    security: options.security ?? null,
+  });
   return { token, expiresAt };
 }
 

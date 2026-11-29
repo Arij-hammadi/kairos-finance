@@ -140,7 +140,8 @@ const RULES: readonly Rule[] = [
   },
 ];
 
-function levelFor(score: number): SecurityLevel {
+/** Single definition of the risk levels (login risk and session risk). */
+export function levelFor(score: number): SecurityLevel {
   if (score >= 0.6) return 'HIGH';
   if (score >= 0.3) return 'MEDIUM';
   return 'LOW';
@@ -155,5 +156,74 @@ export function assessRisk(features: SecurityFeatures, signals: ContextSignals):
     level: levelFor(riskScore),
     riskScore,
     reasons: matched.map((rule) => rule.reason(features, signals)),
+  };
+}
+
+/** What the session remembers about its login (see SessionSecuritySnapshot). */
+export interface SessionBaseline {
+  riskScore: number;
+  reasons: string[];
+  country: string | null;
+  deviceIdHash: string | null;
+}
+
+/** Applied when a session has no recorded login context (created before 7c). */
+const UNKNOWN_BASELINE_RISK = 0.3;
+
+/** One drift rule: a change since login that suggests a stolen session. */
+interface DriftRule {
+  applies: (baseline: SessionBaseline, signals: ContextSignals) => boolean;
+  weight: number;
+  reason: (baseline: SessionBaseline, signals: ContextSignals) => string;
+}
+
+const DRIFT_RULES: readonly DriftRule[] = [
+  {
+    // Same cookie, other device: the classic sign of session hijacking.
+    applies: (b, s) =>
+      b.deviceIdHash !== null && s.deviceIdHash !== null && b.deviceIdHash !== s.deviceIdHash,
+    weight: 0.6,
+    reason: () => 'Session used from a different device than at login',
+  },
+  {
+    applies: (b, s) => b.deviceIdHash !== null && s.deviceIdHash === null,
+    weight: 0.3,
+    reason: () => 'Device identifier missing since login',
+  },
+  {
+    // An unknown position (no geolocation) is not treated as a change.
+    applies: (b, s) => b.country !== null && s.geo !== null && b.country !== s.geo.country,
+    weight: 0.4,
+    reason: (b, s) =>
+      `Network location changed country since login (${b.country} -> ${s.geo?.country})`,
+  },
+];
+
+/**
+ * Continuous evaluation (Zero Trust): risk of the CURRENT request within a session
+ * = risk measured at login + drift since login (capped at 1).
+ */
+export function assessSessionRisk(
+  baseline: SessionBaseline | null,
+  signals: ContextSignals,
+): SecurityContext {
+  if (!baseline) {
+    // Secure default: no recorded context is not the same as a safe context.
+    return {
+      level: levelFor(UNKNOWN_BASELINE_RISK),
+      riskScore: UNKNOWN_BASELINE_RISK,
+      reasons: ['No login context recorded for this session (sign in again to refresh it)'],
+    };
+  }
+  const matched = DRIFT_RULES.filter((rule) => rule.applies(baseline, signals));
+  const total = baseline.riskScore + matched.reduce((sum, rule) => sum + rule.weight, 0);
+  const riskScore = Math.min(1, Math.round(total * 100) / 100);
+  return {
+    level: levelFor(riskScore),
+    riskScore,
+    reasons: [
+      ...baseline.reasons.map((reason) => `At login: ${reason}`),
+      ...matched.map((rule) => rule.reason(baseline, signals)),
+    ],
   };
 }

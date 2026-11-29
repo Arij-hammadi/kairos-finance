@@ -18,6 +18,7 @@ import {
   evaluateLoginRisk,
   recordLoginEvent,
   registerDevice,
+  toSessionSnapshot,
 } from '../services/security-context.service.js';
 import { createSession, deleteSession } from '../services/session.service.js';
 
@@ -119,7 +120,9 @@ authRouter.post('/login', loginRateLimiter, validateBody(loginSchema), async (re
     return;
   }
 
-  const { token, expiresAt } = await createSession(user._id);
+  const { token, expiresAt } = await createSession(user._id, {
+    security: toSessionSnapshot(signals, evaluation),
+  });
   setSessionCookie(res, token, expiresAt);
   await recordLoginEvent(user._id, signals, 'succeeded', evaluation);
   await registerDevice(user._id, signals);

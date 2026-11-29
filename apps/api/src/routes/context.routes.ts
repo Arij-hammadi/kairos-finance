@@ -1,19 +1,51 @@
 import { Router } from 'express';
-import type { ContextSignalsView, FinancialContext } from '@kairos/shared';
+import type { ContextSignalsView, FinancialContext, KairosContext } from '@kairos/shared';
 import { acquireSignals, toSignalsView } from '../lib/context-signals.js';
+import { HttpError } from '../lib/http-error.js';
 import { requireAuth } from '../middleware/require-auth.js';
 import { getLinkedCustomerId, loadBankSnapshot } from '../services/bank.service.js';
+import { buildKairosContext } from '../services/context.service.js';
 import { computeFinancialContext } from '../services/financial-context.service.js';
 
 export const contextRouter = Router();
 contextRouter.use(requireAuth);
 
-/** Financial part of the context (the unified /api/context endpoint comes in 7c). */
+/** Unified context: security (session), financial and receptivity in one object. */
+contextRouter.get('/', async (req, res) => {
+  const auth = req.auth;
+  if (!auth) {
+    throw new HttpError(401, 'unauthenticated', 'Authentication required.');
+  }
+  const body: KairosContext = await buildKairosContext(
+    auth.userId,
+    auth.sessionId,
+    acquireSignals(req),
+  );
+  if (body.financialStatus === 'bank_unavailable') {
+    req.log.warn({ event: 'context_degraded' }, 'bank unavailable, financial context omitted');
+  }
+  req.log.info(
+    {
+      event: 'context_evaluated',
+      riskLevel: body.security.level,
+      riskScore: body.security.riskScore,
+      financialStatus: body.financialStatus,
+      receptive: body.receptivity.receptive,
+    },
+    'context evaluated',
+  );
+  // Personal financial data: never stored by browsers or intermediate caches.
+  res.setHeader('Cache-Control', 'no-store');
+  res.json(body);
+});
+
+/** Financial part of the context only. */
 contextRouter.get('/financial', async (req, res) => {
   const customerId = await getLinkedCustomerId(req.auth?.userId ?? '');
   const now = new Date();
   const { accounts, transactions } = await loadBankSnapshot(customerId, now);
   const body: FinancialContext = computeFinancialContext(accounts, transactions, now);
+  res.setHeader('Cache-Control', 'no-store');
   res.json(body);
 });
 

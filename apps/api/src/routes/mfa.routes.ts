@@ -16,6 +16,7 @@ import {
   evaluateLoginRisk,
   recordLoginEvent,
   registerDevice,
+  toSessionSnapshot,
 } from '../services/security-context.service.js';
 import {
   createSession,
@@ -141,7 +142,9 @@ mfaRouter.post(
     if (pendingToken) {
       await deleteSession(pendingToken);
     }
-    const { token, expiresAt } = await createSession(user._id);
+    const { token, expiresAt } = await createSession(user._id, {
+      security: toSessionSnapshot(signals, evaluation),
+    });
     setSessionCookie(res, token, expiresAt);
 
     // Fully authenticated: only now does the device become trusted.

@@ -8,6 +8,7 @@ import {
   computeSecurityFeatures,
   type PastLogin,
 } from './security-features.service.js';
+import type { SessionSecuritySnapshot } from './session.service.js';
 
 /** Number of past successful logins used as the user's behavioural baseline. */
 const HISTORY_LIMIT = 50;
@@ -93,4 +94,18 @@ export async function registerDevice(
     },
     { upsert: true },
   );
+}
+
+/** Baseline stored in the session at login, used later to detect drift. */
+export function toSessionSnapshot(
+  signals: ContextSignals,
+  evaluation: RiskEvaluation,
+): SessionSecuritySnapshot {
+  return {
+    riskScore: evaluation.risk.riskScore,
+    riskLevel: evaluation.risk.level,
+    reasons: evaluation.risk.reasons,
+    country: signals.geo?.country ?? null,
+    deviceIdHash: signals.deviceIdHash,
+  };
 }

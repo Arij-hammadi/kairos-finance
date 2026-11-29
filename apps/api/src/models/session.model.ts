@@ -11,6 +11,20 @@ const sessionSchema = new Schema(
     failedMfaAttempts: { type: Number, required: true, default: 0 },
     expiresAt: { type: Date, required: true },
     lastSeenAt: { type: Date, required: true, default: () => new Date() },
+    // Security context at login: the baseline used to detect drift during the session.
+    security: {
+      type: new Schema(
+        {
+          riskScore: { type: Number, required: true },
+          riskLevel: { type: String, required: true, enum: ['LOW', 'MEDIUM', 'HIGH'] },
+          reasons: { type: [String], required: true },
+          country: { type: String, default: null },
+          deviceIdHash: { type: String, default: null },
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
   },
   { timestamps: { createdAt: true, updatedAt: false } },
 );
