@@ -1,4 +1,8 @@
 {
   "*.{ts,js,mjs,html}": ["eslint --fix --no-warn-ignored", "prettier --write"],
-  "*.{json,md,scss,yml,yaml}": "prettier --write"
+  "*.{json,md,scss,yml,yaml}": "prettier --write",
+  "services/ai-engine/**/*.py": [
+    "uv run --directory services/ai-engine ruff check --fix",
+    "uv run --directory services/ai-engine ruff format"
+  ]
 }

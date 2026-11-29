@@ -29,7 +29,10 @@
     "prepare": "husky",
     "dev:bank": "npm run dev -w @kairos/mock-bank",
     "build:bank": "npm run build -w @kairos/mock-bank",
-    "typecheck:bank": "npm run typecheck -w @kairos/mock-bank"
+    "typecheck:bank": "npm run typecheck -w @kairos/mock-bank",
+    "dev:ai": "uv run --directory services/ai-engine python -m app",
+    "test:ai": "uv run --directory services/ai-engine pytest",
+    "lint:ai": "uv run --directory services/ai-engine ruff check . && uv run --directory services/ai-engine ruff format --check ."
   },
   "devDependencies": {
     "@commitlint/cli": "21.2.4",
