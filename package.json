@@ -31,7 +31,7 @@
     "build:bank": "npm run build -w @kairos/mock-bank",
     "typecheck:bank": "npm run typecheck -w @kairos/mock-bank",
     "dev:ai": "uv run --directory services/ai-engine python -m app",
-    "train:ai": "uv run --directory services/ai-engine python -m app.login.train",
+    "train:ai": "uv run --directory services/ai-engine python -m app.train",
     "test:ai": "uv run --directory services/ai-engine pytest",
     "lint:ai": "uv run --directory services/ai-engine ruff check . && uv run --directory services/ai-engine ruff format --check ."
   },
