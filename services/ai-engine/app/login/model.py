@@ -1,21 +1,17 @@
 """Login anomaly model: training, calibrated scoring, explanation, safe persistence."""
 
-import hashlib
-import json
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-import joblib
 import numpy as np
-import sklearn
 from sklearn.ensemble import IsolationForest
 
+from app.artifacts import load_artifact, save_artifact
 from app.login.features import FEATURE_NAMES
 
 MODEL_NAME = "login-iforest"
 MODEL_FILE = f"{MODEL_NAME}.joblib"
-META_FILE = f"{MODEL_NAME}.json"
 
 # Calibration: 0 up to the 95th percentile of normal logins, 1 from the 99.9th.
 LOW_PERCENTILE = 95.0
@@ -27,10 +23,6 @@ ANOMALY_THRESHOLD = 0.5
 FEATURE_LIMIT_PERCENTILE = 97.5
 # A high count of past logins on this device is reassuring, never a reason for suspicion.
 NOT_EXPLAINED = frozenset({"deviceSeenCount"})
-
-
-class ModelIntegrityError(Exception):
-    """The model files are missing, altered or incompatible: never load them."""
 
 
 @dataclass(frozen=True)
@@ -65,7 +57,6 @@ class LoginAnomalyModel:
                 "trainedAt": datetime.now(UTC).isoformat(timespec="seconds"),
                 "trainingSamples": int(normal.shape[0]),
                 "seed": seed,
-                "sklearnVersion": sklearn.__version__,
                 "features": list(FEATURE_NAMES),
             },
         )
@@ -89,43 +80,24 @@ class LoginAnomalyModel:
             unusual_features=unusual,
         )
 
-    def save(self, directory: Path) -> Path:
-        directory.mkdir(parents=True, exist_ok=True)
-        model_path = directory / MODEL_FILE
-        joblib.dump(
+    def save(self, directory: Path) -> None:
+        self.metadata = save_artifact(
+            directory,
+            MODEL_NAME,
             {
                 "forest": self.forest,
                 "low": self.low,
                 "high": self.high,
                 "feature_limits": self.feature_limits,
             },
-            model_path,
+            self.metadata,
         )
-        digest = _sha256(model_path)
-        metadata = {**self.metadata, "sha256": digest, "version": f"{digest[:12]}"}
-        (directory / META_FILE).write_text(json.dumps(metadata, indent=2), encoding="utf-8")
-        self.metadata = metadata
-        return model_path
 
     @classmethod
     def load(cls, directory: Path) -> LoginAnomalyModel:
-        """Loads only files this service produced, after checking integrity and version.
-
-        joblib uses pickle, which can execute code: a model file must never come from an
-        untrusted source. The SHA-256 check also rejects truncated or modified files.
-        """
-        model_path = directory / MODEL_FILE
-        meta_path = directory / META_FILE
-        if not model_path.is_file() or not meta_path.is_file():
-            raise ModelIntegrityError("model files not found (run the training first)")
-        metadata = json.loads(meta_path.read_text(encoding="utf-8"))
-        if metadata.get("sha256") != _sha256(model_path):
-            raise ModelIntegrityError("model file does not match its recorded SHA-256")
-        if metadata.get("sklearnVersion") != sklearn.__version__:
-            raise ModelIntegrityError("model was trained with another scikit-learn version")
-        if metadata.get("features") != list(FEATURE_NAMES):
-            raise ModelIntegrityError("model features do not match this code")
-        payload = joblib.load(model_path)  # noqa: S301  # integrity-checked, self-produced
+        payload, metadata = load_artifact(
+            directory, MODEL_NAME, expected={"features": list(FEATURE_NAMES)}
+        )
         return cls(
             forest=payload["forest"],
             low=payload["low"],
@@ -133,7 +105,3 @@ class LoginAnomalyModel:
             feature_limits=payload["feature_limits"],
             metadata=metadata,
         )
-
-
-def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()

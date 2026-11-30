@@ -35,8 +35,8 @@ def main() -> None:
     auc = roc_auc_score(truth, np.concatenate([normal_scores, attack_scores]))
     print(f"ROC-AUC: {auc:.4f}")
 
-    path = model.save(settings.models_dir)
-    print(f"Saved {path} (version {model.metadata['version']})")
+    model.save(settings.models_dir)
+    print(f"Saved {model.metadata['name']} (version {model.metadata['version']})")
 
 
 if __name__ == "__main__":

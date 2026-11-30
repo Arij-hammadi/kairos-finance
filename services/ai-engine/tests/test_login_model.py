@@ -4,8 +4,9 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
+from app.artifacts import ModelIntegrityError
 from app.login.features import FEATURE_NAMES, LoginFeatures, to_vector
-from app.login.model import MODEL_FILE, LoginAnomalyModel, ModelIntegrityError
+from app.login.model import MODEL_FILE, LoginAnomalyModel
 from app.login.synthetic import generate_attacks, generate_normal
 from app.main import app
 from tests.conftest import TEST_API_KEY
