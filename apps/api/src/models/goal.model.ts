@@ -21,6 +21,9 @@ const goalSchema = new Schema(
           _id: false,
           at: { type: Date, required: true },
           amountMinor: { type: Number, required: true },
+          // Real transfer to/from the savings account, or envelope in the current account.
+          mode: { type: String, enum: ['bank_transfer', 'envelope'], default: 'envelope' },
+          transferId: { type: String, default: null },
         },
       ],
       default: [],

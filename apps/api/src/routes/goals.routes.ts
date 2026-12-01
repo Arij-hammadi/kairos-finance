@@ -2,6 +2,7 @@ import { Router } from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
 import type {
+  ContributionResponse,
   FinancialStatus,
   GoalResponse,
   GoalsResponse,
@@ -13,7 +14,11 @@ import { requireAuth } from '../middleware/require-auth.js';
 import { requireCalmContext } from '../middleware/require-calm-context.js';
 import { validateBody } from '../middleware/validate.js';
 import { Goal, MAX_CONTRIBUTIONS_KEPT } from '../models/goal.model.js';
-import { getLinkedCustomerId, loadBankSnapshot } from '../services/bank.service.js';
+import {
+  getLinkedCustomerId,
+  loadBankSnapshot,
+  moveMoneyForGoal,
+} from '../services/bank.service.js';
 import {
   computeMonthlyCashflow,
   planGoals,
@@ -82,6 +87,14 @@ function parseTargetDate(value: string, now: Date): Date {
 /** Same 404 for "does not exist" and "belongs to someone else" (OWASP API1). */
 function goalNotFound(): HttpError {
   return new HttpError(404, 'goal_not_found', 'Goal not found.');
+}
+
+function insufficientSavings(): HttpError {
+  return new HttpError(
+    409,
+    'insufficient_savings',
+    'You cannot take back more than is saved for this goal.',
+  );
 }
 
 function requireValidId(id: string): void {
@@ -224,8 +237,17 @@ goalsRouter.post(
     requireValidId(id);
     const { amountMinor } = req.body as ContributionInput;
 
-    // Atomic: the balance check and the update happen in one database operation, so two
-    // simultaneous withdrawals can never take the savings below zero.
+    // 1. Check first, so that no money moves for a request that will be refused anyway.
+    const existing = await Goal.findOne({ _id: id, userId }).lean();
+    if (!existing) throw goalNotFound();
+    if (existing.savedMinor + amountMinor < 0) throw insufficientSavings();
+
+    // 2. Move the money (real transfer with a savings account, envelope otherwise).
+    //    If the bank refuses or is down, the error propagates and nothing is recorded.
+    const movement = await moveMoneyForGoal(userId, id, amountMinor);
+
+    // 3. Record it. Atomic: the balance check and the update happen in one operation, so
+    //    two simultaneous withdrawals can never take the savings below zero.
     const goal = await Goal.findOneAndUpdate(
       {
         _id: id,
@@ -237,7 +259,7 @@ goalsRouter.post(
         $inc: { savedMinor: amountMinor },
         $push: {
           contributions: {
-            $each: [{ at: new Date(), amountMinor }],
+            $each: [{ at: new Date(), amountMinor, ...movement }],
             $slice: -MAX_CONTRIBUTIONS_KEPT,
           },
         },
@@ -246,17 +268,23 @@ goalsRouter.post(
     );
 
     if (!goal) {
-      // Either not the user's goal (404) or not enough saved for this withdrawal (409).
-      const exists = await Goal.exists({ _id: id, userId });
-      if (!exists) throw goalNotFound();
-      throw new HttpError(
-        409,
-        'insufficient_savings',
-        'You cannot take back more than is saved for this goal.',
-      );
+      // A concurrent request changed the goal between steps 1 and 3: give the money back.
+      if (movement.mode === 'bank_transfer') {
+        await moveMoneyForGoal(userId, id, -amountMinor).catch((err: unknown) =>
+          req.log.error({ err, userId, goalId: id }, 'compensating transfer failed'),
+        );
+      }
+      throw insufficientSavings();
     }
-    req.log.info({ userId, goalId: id, event: 'goal_contribution' }, 'goal contribution');
-    res.json(await respondWithGoal(userId, id));
+    req.log.info(
+      { userId, goalId: id, event: 'goal_contribution', mode: movement.mode },
+      'goal contribution',
+    );
+    const body: ContributionResponse = {
+      ...(await respondWithGoal(userId, id)),
+      mode: movement.mode,
+    };
+    res.json(body);
   },
 );
 
