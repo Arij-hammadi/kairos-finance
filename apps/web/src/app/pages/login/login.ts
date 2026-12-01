@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@kairos/shared';
 import { apiErrorCode, apiErrorMessage } from '../../core/api-error';
 import { AuthService } from '../../core/auth.service';
+import { ContextDial, type DialState } from '../../shared/context-dial/context-dial';
 
 type Mode = 'signin' | 'register' | 'mfa';
 
@@ -16,7 +17,7 @@ const REASONS: Record<string, string> = {
 
 @Component({
   selector: 'kai-login',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, ContextDial],
   templateUrl: './login.html',
   styleUrl: './login.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -30,6 +31,10 @@ export class Login {
   protected readonly mode = signal<Mode>('signin');
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
+  /** The dial mirrors what the sign-in is doing: reading the context, or asking for proof. */
+  protected readonly dialState = computed<DialState>(() =>
+    this.busy() ? 'checking' : this.mode() === 'mfa' ? 'confirm' : 'idle',
+  );
   protected readonly notice = signal<string | null>(
     REASONS[inject(ActivatedRoute).snapshot.queryParamMap.get('reason') ?? ''] ?? null,
   );

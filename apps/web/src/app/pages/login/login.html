@@ -1,17 +1,25 @@
-<section class="card" aria-labelledby="login-title">
+<aside class="moment">
+  <p class="wordmark">kairos</p>
+  <kai-context-dial [state]="dialState()" />
+  <p class="promise">
+    Your time zone and a random device ID help Kairos recognise you. Nothing else about this browser
+    is collected.
+  </p>
+</aside>
+
+<section class="panel" aria-labelledby="login-title">
   @switch (mode()) {
     @case ('mfa') {
       <h1 id="login-title">Confirm it's you</h1>
-      <p class="hint">
-        This sign-in looks different from your usual ones. Enter the 6-digit code from your
-        authenticator app.
-      </p>
+      <p class="lead">Enter the 6-digit code from your authenticator app.</p>
     }
     @case ('register') {
       <h1 id="login-title">Create your account</h1>
+      <p class="lead">Save for what matters, without being nagged.</p>
     }
     @default {
-      <h1 id="login-title">Sign in to Kairos</h1>
+      <h1 id="login-title">Sign in</h1>
+      <p class="lead">Welcome back. Your goals kept counting while you were away.</p>
     }
   }
 
@@ -27,6 +35,7 @@
       <label for="code">Verification code</label>
       <input
         id="code"
+        class="code"
         formControlName="code"
         inputmode="numeric"
         autocomplete="one-time-code"
@@ -37,7 +46,7 @@
         <p class="field-error">Enter the 6 digits shown in your app.</p>
       }
       <button type="submit" [disabled]="busy()">{{ busy() ? 'Checking…' : 'Verify' }}</button>
-      <button type="button" class="link" (click)="switchMode('signin')">Back</button>
+      <button type="button" class="link" (click)="switchMode('signin')">Use another account</button>
     </form>
   } @else {
     <form [formGroup]="credentials" (ngSubmit)="submitCredentials()" novalidate>
@@ -72,7 +81,7 @@
         </button>
       } @else {
         <button type="button" class="link" (click)="switchMode('register')">
-          Create an account
+          New to Kairos? Create an account
         </button>
       }
     </form>

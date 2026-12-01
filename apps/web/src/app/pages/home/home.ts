@@ -5,11 +5,14 @@ import { AuthService } from '../../core/auth.service';
 @Component({
   selector: 'kai-home',
   template: `
-    <section class="card">
-      <h1>Welcome</h1>
-      <p>Signed in as {{ auth.user()?.email }}.</p>
-      <p class="hint">Your dashboard arrives in the next step.</p>
-    </section>
+    <h1>Welcome</h1>
+    <p>Signed in as {{ auth.user()?.email }}. Your dashboard arrives in the next step.</p>
+  `,
+  styles: `
+    p {
+      color: var(--ink-soft);
+      max-width: 40rem;
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

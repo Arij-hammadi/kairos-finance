@@ -1,16 +1,23 @@
-/* Global design tokens and base elements. Components only add layout. */
+/*
+ * Kairos visual identity: the whitewash and door blue of Sidi Bou Said, with one warm
+ * colour (jasmine) reserved for "the moment". Fonts are bundled with the app: no request
+ * ever leaves for a third-party font service.
+ */
 :root {
-  --bg: #f6f7f9;
-  --surface: #ffffff;
-  --text: #1c2430;
-  --muted: #5b6676;
-  --border: #dde2e8;
-  --accent: #0f6e63;
-  --accent-contrast: #ffffff;
-  --danger: #b42318;
-  --danger-bg: #fdecea;
-  --info-bg: #e7f4f2;
-  --radius: 10px;
+  --whitewash: #f5f7fb;
+  --ink: #102a43;
+  --ink-soft: #486581;
+  --cobalt: #1f5fae;
+  --cobalt-deep: #133e7c;
+  --mist: #d9e2ec;
+  --jasmine: #f4c430;
+  --alert: #c8372d;
+  --alert-wash: #fdeceb;
+  --calm-wash: #e6eefa;
+
+  --font-display: 'Unbounded Variable', 'Segoe UI', sans-serif;
+  --font-body: 'Atkinson Hyperlegible Next Variable', 'Segoe UI', sans-serif;
+
   color-scheme: light;
 }
 
@@ -20,103 +27,132 @@
 
 body {
   margin: 0;
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
-  background: var(--bg);
-  color: var(--text);
-  line-height: 1.5;
+  font-family: var(--font-body);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  background: var(--whitewash);
+  color: var(--ink);
 }
 
-h1 {
-  font-size: 1.5rem;
-  margin: 0 0 0.5rem;
-}
-
-.card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 1.5rem;
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  margin: 0;
 }
 
 label {
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
 }
 
 input {
   font: inherit;
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  padding: 0.75rem 0.9rem;
+  border: 1.5px solid var(--mist);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  transition: border-color 0.15s;
+}
+
+input:hover {
+  border-color: var(--ink-soft);
+}
+
+input:focus {
+  border-color: var(--cobalt);
 }
 
 input[aria-invalid='true'] {
-  border-color: var(--danger);
+  border-color: var(--alert);
 }
 
 button {
   font: inherit;
-  font-weight: 600;
-  padding: 0.6rem 1rem;
+  font-weight: 700;
+  padding: 0.85rem 1.4rem;
   border: none;
-  border-radius: 8px;
-  background: var(--accent);
-  color: var(--accent-contrast);
+  border-radius: 999px;
+  background: var(--cobalt);
+  color: #fff;
   cursor: pointer;
+  transition:
+    background-color 0.15s,
+    transform 0.1s;
+}
+
+button:hover {
+  background: var(--cobalt-deep);
+}
+
+button:active {
+  transform: translateY(1px);
 }
 
 button:disabled {
-  opacity: 0.6;
+  opacity: 0.65;
   cursor: progress;
 }
 
 button.secondary {
   background: transparent;
-  color: var(--accent);
-  border: 1px solid var(--accent);
+  color: var(--cobalt);
+  box-shadow: inset 0 0 0 1.5px var(--cobalt);
+}
+
+button.secondary:hover {
+  background: var(--calm-wash);
 }
 
 button.link {
+  justify-self: start;
   background: none;
-  color: var(--accent);
-  padding: 0.25rem;
+  color: var(--cobalt);
+  padding: 0.4rem 0;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--jasmine);
   outline-offset: 2px;
 }
 
 .hint {
-  color: var(--muted);
+  color: var(--ink-soft);
   font-size: 0.9rem;
   margin: 0;
 }
 
 .notice,
-.error,
-.field-error {
-  border-radius: 8px;
-  margin: 0.5rem 0 0;
+.error {
+  margin: 1.25rem 0 0;
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
 }
 
 .notice {
-  background: var(--info-bg);
-  padding: 0.6rem 0.75rem;
+  background: var(--calm-wash);
 }
 
 .error {
-  background: var(--danger-bg);
-  color: var(--danger);
-  padding: 0.6rem 0.75rem;
+  background: var(--alert-wash);
+  color: var(--alert);
 }
 
 .field-error {
-  color: var(--danger);
-  font-size: 0.85rem;
+  margin: 0;
+  color: var(--alert);
+  font-size: 0.9rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
 }

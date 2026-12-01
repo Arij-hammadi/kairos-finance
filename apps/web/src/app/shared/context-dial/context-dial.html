@@ -1,0 +1,42 @@
+<figure>
+  <svg viewBox="0 0 200 200" role="img" [attr.aria-label]="'Your local time is ' + time()">
+    <circle class="ring" cx="100" cy="100" [attr.r]="radius" />
+    <path class="quiet" [attr.d]="quietArc" />
+    @for (tick of ticks; track tick.hour) {
+      <line
+        [class.major]="tick.major"
+        [attr.x1]="tick.x1"
+        [attr.y1]="tick.y1"
+        [attr.x2]="tick.x2"
+        [attr.y2]="tick.y2"
+      />
+    }
+    <circle class="scan" cx="100" cy="100" [attr.r]="radius" pathLength="100" />
+    <g class="hand" [style.--angle]="handAngle() + 'deg'">
+      <line x1="100" y1="100" x2="100" y2="30" />
+      <circle cx="100" cy="30" r="5" />
+    </g>
+    <circle class="hub" cx="100" cy="100" r="44" />
+    <text class="time" x="100" y="104">{{ time() }}</text>
+  </svg>
+  <figcaption>
+    @switch (state()) {
+      @case ('checking') {
+        <strong>Reading the context of this sign-in</strong>
+      }
+      @case ('confirm') {
+        <strong>This sign-in looks new to Kairos</strong>
+      }
+      @default {
+        <strong>{{ time() }} in {{ timeZone ?? 'your time zone' }}</strong>
+      }
+    }
+    <span>
+      @if (isQuiet()) {
+        It's quiet time: Kairos keeps its suggestions until {{ quietEnd }}.
+      } @else {
+        Kairos stays quiet from {{ quietStart }} to {{ quietEnd }}.
+      }
+    </span>
+  </figcaption>
+</figure>

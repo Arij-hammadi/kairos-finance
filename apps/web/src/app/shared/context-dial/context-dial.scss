@@ -1,0 +1,147 @@
+:host {
+  display: block;
+  color: var(--whitewash);
+}
+
+figure {
+  margin: 0;
+  display: grid;
+  gap: 1.25rem;
+  justify-items: start;
+}
+
+svg {
+  width: min(100%, 22rem);
+  overflow: visible;
+}
+
+.ring {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.18);
+  stroke-width: 1.5;
+}
+
+.quiet {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.38);
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+
+line {
+  stroke: rgb(255 255 255 / 0.45);
+  stroke-width: 1;
+}
+
+line.major {
+  stroke: var(--whitewash);
+  stroke-width: 2;
+}
+
+.hub {
+  fill: var(--cobalt-deep);
+}
+
+.time {
+  fill: var(--whitewash);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The moment: the only warm colour on the page. */
+.hand {
+  transform-origin: 100px 100px;
+  transform: rotate(var(--angle));
+  animation: sweep 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  line {
+    stroke: var(--jasmine);
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+
+  circle {
+    fill: var(--jasmine);
+  }
+}
+
+/* Answers the user's action: a beam travels round the day while the API reads the context. */
+.scan {
+  fill: none;
+  stroke: var(--jasmine);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 12 88;
+  opacity: 0;
+  transform-origin: 100px 100px;
+  transition: opacity 0.3s;
+}
+
+:host([data-state='checking']) .scan {
+  opacity: 1;
+  animation: scan 1.1s linear infinite;
+}
+
+:host([data-state='confirm']) .ring {
+  stroke: var(--jasmine);
+  stroke-width: 3;
+  animation: settle 0.6s ease-out;
+}
+
+figcaption {
+  display: grid;
+  gap: 0.25rem;
+  max-width: 24rem;
+
+  strong {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 1.05rem;
+  }
+
+  span {
+    color: rgb(255 255 255 / 0.78);
+  }
+}
+
+@keyframes sweep {
+  from {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes scan {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes settle {
+  from {
+    stroke-width: 10;
+  }
+}
+
+/* Small screens: a compact dial beside its caption, so the form stays in view. */
+@media (max-width: 52rem) {
+  figure {
+    grid-template-columns: 8.5rem 1fr;
+    align-items: center;
+  }
+
+  .time {
+    font-size: 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hand,
+  :host([data-state='checking']) .scan,
+  :host([data-state='confirm']) .ring {
+    animation: none;
+  }
+}
