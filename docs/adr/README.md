@@ -33,6 +33,7 @@ Format: Context, Decision, Alternatives considered, Consequences (see [ADR 0001]
 | [0026](0026-continuous-session-control-and-step-up.md)            | Continuous session control and step-up                           | Accepted | R4, R5      |
 | [0027](0027-real-transfers-for-goal-contributions.md)             | Real transfers for goal contributions                            | Accepted | R3, R4, R5  |
 | [0028](0028-web-client-session-and-context-signals.md)            | Web client, session handling and context signals                 | Accepted | R1, R3, R5  |
+| [0029](0029-dashboard-and-privacy-screen.md)                      | Dashboard and privacy screen                                     | Accepted | R1, R2, R4  |
 
 ## Adding a decision
 
