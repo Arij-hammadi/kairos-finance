@@ -1,0 +1,19 @@
+:host {
+  display: grid;
+  place-items: center;
+  padding: 3rem 1rem;
+}
+
+.card {
+  width: min(100%, 24rem);
+}
+
+form {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+button[type='submit'] {
+  margin-top: 0.75rem;
+}

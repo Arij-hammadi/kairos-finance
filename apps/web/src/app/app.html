@@ -1,5 +1,12 @@
+<header class="topbar">
+  <a routerLink="/" class="brand">Kairos</a>
+  @if (auth.user(); as user) {
+    <nav aria-label="Account">
+      <span class="who">{{ user.email }}</span>
+      <button type="button" class="secondary" (click)="signOut()">Sign out</button>
+    </nav>
+  }
+</header>
 <main>
-  <h1>{{ title() }}</h1>
-  <p>Context-aware personal finance assistant: work in progress.</p>
+  <router-outlet />
 </main>
-<router-outlet />

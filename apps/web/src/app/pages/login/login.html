@@ -1,0 +1,80 @@
+<section class="card" aria-labelledby="login-title">
+  @switch (mode()) {
+    @case ('mfa') {
+      <h1 id="login-title">Confirm it's you</h1>
+      <p class="hint">
+        This sign-in looks different from your usual ones. Enter the 6-digit code from your
+        authenticator app.
+      </p>
+    }
+    @case ('register') {
+      <h1 id="login-title">Create your account</h1>
+    }
+    @default {
+      <h1 id="login-title">Sign in to Kairos</h1>
+    }
+  }
+
+  @if (notice(); as message) {
+    <p class="notice" role="status">{{ message }}</p>
+  }
+  @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+
+  @if (mode() === 'mfa') {
+    <form [formGroup]="mfa" (ngSubmit)="submitCode()" novalidate>
+      <label for="code">Verification code</label>
+      <input
+        id="code"
+        formControlName="code"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        maxlength="6"
+        [attr.aria-invalid]="mfa.controls.code.touched && mfa.controls.code.invalid"
+      />
+      @if (mfa.controls.code.touched && mfa.controls.code.invalid) {
+        <p class="field-error">Enter the 6 digits shown in your app.</p>
+      }
+      <button type="submit" [disabled]="busy()">{{ busy() ? 'Checking…' : 'Verify' }}</button>
+      <button type="button" class="link" (click)="switchMode('signin')">Back</button>
+    </form>
+  } @else {
+    <form [formGroup]="credentials" (ngSubmit)="submitCredentials()" novalidate>
+      <label for="email">Email</label>
+      <input
+        id="email"
+        type="email"
+        formControlName="email"
+        autocomplete="username"
+        [attr.aria-invalid]="
+          credentials.controls.email.touched && credentials.controls.email.invalid
+        "
+      />
+
+      <label for="password">Password</label>
+      <input
+        id="password"
+        type="password"
+        formControlName="password"
+        [attr.autocomplete]="mode() === 'register' ? 'new-password' : 'current-password'"
+      />
+      @if (mode() === 'register') {
+        <p class="hint">At least {{ minLength }} characters. A passphrase works well.</p>
+      }
+
+      <button type="submit" [disabled]="busy()">
+        {{ busy() ? 'Please wait…' : mode() === 'register' ? 'Create account' : 'Sign in' }}
+      </button>
+      @if (mode() === 'register') {
+        <button type="button" class="link" (click)="switchMode('signin')">
+          I already have an account
+        </button>
+      } @else {
+        <button type="button" class="link" (click)="switchMode('register')">
+          Create an account
+        </button>
+      }
+    </form>
+  }
+</section>
