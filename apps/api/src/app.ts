@@ -7,6 +7,7 @@ import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { authRouter } from './routes/auth.routes.js';
 import { bankRouter } from './routes/bank.routes.js';
 import { contextRouter } from './routes/context.routes.js';
+import { financeRouter } from './routes/finance.routes.js';
 import { healthRouter } from './routes/health.routes.js';
 import { mfaRouter } from './routes/mfa.routes.js';
 import { securityRouter } from './routes/security.routes.js';
@@ -48,6 +49,7 @@ export function createApp(): Express {
   app.use('/api/auth', authRouter);
   app.use('/api/bank', bankRouter);
   app.use('/api/context', contextRouter);
+  app.use('/api/finance', financeRouter);
   app.use('/api/security', securityRouter);
 
   // 6. Nothing matched: JSON 404.  7. Central error handler (always last).
