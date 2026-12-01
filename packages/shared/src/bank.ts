@@ -47,3 +47,22 @@ export interface BankTransactionsResponse {
 export interface BankLinkResponse {
   accounts: BankAccount[];
 }
+
+/** Moves money between two accounts of the same customer (internal transfer). */
+export interface BankTransferRequest {
+  fromAccountId: string;
+  toAccountId: string;
+  /** Positive amount, in minor units. */
+  amountMinor: number;
+  /** Short reference shown on both statements (letters, digits, spaces, . : _ -). */
+  reference: string;
+}
+
+export interface BankTransferResponse {
+  transferId: string;
+  /** ISO 8601 date-time, identical on the debit and the credit. */
+  bookedAt: string;
+  fromAccountId: string;
+  toAccountId: string;
+  amountMinor: number;
+}

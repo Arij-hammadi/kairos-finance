@@ -63,3 +63,14 @@ export interface GoalsResponse {
 export interface GoalResponse {
   goal: GoalView;
 }
+
+/**
+ * Where a contribution's money went (Step 9b-2): a real transfer to the savings account, or
+ * an envelope inside the current account when there is no savings account (or no bank).
+ */
+export const CONTRIBUTION_MODES = ['bank_transfer', 'envelope'] as const;
+export type ContributionMode = (typeof CONTRIBUTION_MODES)[number];
+
+export interface ContributionResponse extends GoalResponse {
+  mode: ContributionMode;
+}
