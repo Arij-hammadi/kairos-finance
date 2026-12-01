@@ -6,6 +6,7 @@ import { globalRateLimiter } from './middleware/rate-limit.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { authRouter } from './routes/auth.routes.js';
 import { bankRouter } from './routes/bank.routes.js';
+import { coachRouter } from './routes/coach.routes.js';
 import { contextRouter } from './routes/context.routes.js';
 import { financeRouter } from './routes/finance.routes.js';
 import { goalsRouter } from './routes/goals.routes.js';
@@ -52,6 +53,7 @@ export function createApp(): Express {
   app.use('/api/context', contextRouter);
   app.use('/api/finance', financeRouter);
   app.use('/api/goals', goalsRouter);
+  app.use('/api/coach', coachRouter);
   app.use('/api/security', securityRouter);
 
   // 6. Nothing matched: JSON 404.  7. Central error handler (always last).

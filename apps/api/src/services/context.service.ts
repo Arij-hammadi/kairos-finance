@@ -1,6 +1,8 @@
+import mongoose from 'mongoose';
 import type { FinancialContext, FinancialStatus, KairosContext } from '@kairos/shared';
 import type { ContextSignals } from '../lib/context-signals.js';
 import { HttpError } from '../lib/http-error.js';
+import { NudgeDismissal } from '../models/nudge-dismissal.model.js';
 import { Session } from '../models/session.model.js';
 import { getLinkedCustomerId, loadBankSnapshot } from './bank.service.js';
 import { buildFinancialContext } from './budget.service.js';
@@ -45,9 +47,14 @@ export async function buildKairosContext(
   sessionId: string,
   signals: ContextSignals,
 ): Promise<KairosContext> {
-  const [session, financialPart] = await Promise.all([
+  const [session, financialPart, dismissedLast24h] = await Promise.all([
     Session.findById(sessionId).lean(),
     loadFinancialPart(userId, signals.at),
+    NudgeDismissal.countDocuments({
+      userId,
+      // Server-written operator, explicitly trusted (sanitizeFilter is on in db/mongo.ts).
+      at: mongoose.trusted({ $gt: new Date(signals.at.getTime() - 24 * 60 * 60 * 1000) }),
+    }),
   ]);
 
   const baseline = session?.security
@@ -64,7 +71,7 @@ export async function buildKairosContext(
     evaluatedAt: signals.at.toISOString(),
     security: assessSessionRisk(baseline, signals),
     ...financialPart,
-    // Tips are not recorded yet: the finance features (Step 10) will count dismissals.
-    receptivity: computeReceptivity(signals.localHour, 0),
+    // Dismissed coach messages over the last 24 hours (Step 10d).
+    receptivity: computeReceptivity(signals.localHour, dismissedLast24h),
   };
 }
