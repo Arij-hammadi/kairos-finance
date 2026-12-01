@@ -27,11 +27,13 @@ export interface CreatedSession {
 /** Creates a new session. A fresh token per login prevents session fixation. */
 export async function createSession(
   userId: Types.ObjectId,
-  options: { mfaPending?: boolean; security?: SessionSecuritySnapshot } = {},
+  options: { mfaPending?: boolean; security?: SessionSecuritySnapshot; ttlHours?: number } = {},
 ): Promise<CreatedSession> {
   const mfaPending = options.mfaPending ?? false;
   const token = generateToken();
-  const ttlMs = mfaPending ? MFA_PENDING_TTL_MS : env.SESSION_TTL_HOURS * 60 * 60 * 1000;
+  // The adaptation policy may shorten the session (Step 9); default from the configuration.
+  const ttlHours = options.ttlHours ?? env.SESSION_TTL_HOURS;
+  const ttlMs = mfaPending ? MFA_PENDING_TTL_MS : ttlHours * 60 * 60 * 1000;
   const expiresAt = new Date(Date.now() + ttlMs);
   await Session.create({
     userId,

@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import QRCode from 'qrcode';
 import { z } from 'zod';
 import type { LoginResponse, MfaSetupResponse } from '@kairos/shared';
+import { env } from '../config/env.js';
 import { acquireSignals } from '../lib/context-signals.js';
 import { decryptSecret, encryptSecret } from '../lib/encryption.js';
 import { HttpError } from '../lib/http-error.js';
@@ -12,6 +13,7 @@ import { mfaRateLimiter } from '../middleware/rate-limit.js';
 import { requireAuth, requirePendingMfa } from '../middleware/require-auth.js';
 import { validateBody } from '../middleware/validate.js';
 import { User } from '../models/user.model.js';
+import { sessionTtlHours } from '../services/adaptation.service.js';
 import {
   evaluateLoginRisk,
   recordLoginEvent,
@@ -144,6 +146,7 @@ mfaRouter.post(
     }
     const { token, expiresAt } = await createSession(user._id, {
       security: toSessionSnapshot(signals, evaluation),
+      ttlHours: sessionTtlHours(evaluation.risk.level, env.SESSION_TTL_HOURS),
     });
     setSessionCookie(res, token, expiresAt);
 

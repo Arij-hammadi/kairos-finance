@@ -6,6 +6,7 @@ import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
 } from '@kairos/shared';
+import { env } from '../config/env.js';
 import { acquireSignals } from '../lib/context-signals.js';
 import { HttpError } from '../lib/http-error.js';
 import { hashPassword, verifyPassword } from '../lib/password.js';
@@ -14,6 +15,7 @@ import { loginRateLimiter } from '../middleware/rate-limit.js';
 import { requireAuth } from '../middleware/require-auth.js';
 import { validateBody } from '../middleware/validate.js';
 import { User } from '../models/user.model.js';
+import { decideLogin } from '../services/adaptation.service.js';
 import {
   evaluateLoginRisk,
   recordLoginEvent,
@@ -96,25 +98,39 @@ authRouter.post('/login', loginRateLimiter, validateBody(loginSchema), async (re
   // Context-aware risk evaluation (never returned to the client: no hints for attackers).
   const evaluation = await evaluateLoginRisk(user._id, signals);
 
-  // ADAPTATION HOOK (R4): Step 9 replaces this with a decision based on evaluation.risk,
-  // so that a familiar context logs in smoothly and a suspicious one is challenged.
-  const mfaRequired = user.mfaEnabled;
+  // ADAPTATION (R4): the context decides what happens, not only the account settings.
+  const decision = decideLogin({
+    level: evaluation.risk.level,
+    isNewDevice: evaluation.features.isNewDevice,
+    mfaEnabled: user.mfaEnabled,
+    defaultTtlHours: env.SESSION_TTL_HOURS,
+  });
+  const logContext = {
+    userId: user.id,
+    riskLevel: evaluation.risk.level,
+    riskScore: evaluation.risk.riskScore,
+    decision: decision.action,
+    sessionTtlHours: decision.sessionTtlHours,
+  };
 
-  if (mfaRequired) {
+  if (decision.action === 'block') {
+    // Never recorded as a success: an attacker's context can never become "usual".
+    await recordLoginEvent(user._id, signals, 'blocked', evaluation);
+    req.log.warn({ ...logContext, event: 'login_blocked' }, decision.rationale);
+    throw new HttpError(
+      403,
+      'login_blocked',
+      'This sign-in looks unusual and was blocked. Sign in from a device you have used before, or enable two-factor authentication.',
+    );
+  }
+
+  if (decision.action === 'challenge') {
     // Pending session: grants access to /mfa/verify only, for 5 minutes.
     const { token, expiresAt } = await createSession(user._id, { mfaPending: true });
     setSessionCookie(res, token, expiresAt);
     // The device is NOT registered yet: the second factor must succeed first.
     await recordLoginEvent(user._id, signals, 'mfa_challenged', evaluation);
-    req.log.info(
-      {
-        userId: user.id,
-        event: 'login_mfa_challenge',
-        riskLevel: evaluation.risk.level,
-        riskScore: evaluation.risk.riskScore,
-      },
-      'second factor required',
-    );
+    req.log.info({ ...logContext, event: 'login_mfa_challenge' }, decision.rationale);
     const body: LoginResponse = { status: 'mfa_required' };
     res.json(body);
     return;
@@ -122,19 +138,12 @@ authRouter.post('/login', loginRateLimiter, validateBody(loginSchema), async (re
 
   const { token, expiresAt } = await createSession(user._id, {
     security: toSessionSnapshot(signals, evaluation),
+    ttlHours: decision.sessionTtlHours,
   });
   setSessionCookie(res, token, expiresAt);
   await recordLoginEvent(user._id, signals, 'succeeded', evaluation);
   await registerDevice(user._id, signals);
-  req.log.info(
-    {
-      userId: user.id,
-      event: 'login_succeeded',
-      riskLevel: evaluation.risk.level,
-      riskScore: evaluation.risk.riskScore,
-    },
-    'login succeeded',
-  );
+  req.log.info({ ...logContext, event: 'login_succeeded' }, decision.rationale);
   const body: LoginResponse = { status: 'authenticated', user: { id: user.id, email: user.email } };
   res.json(body);
 });

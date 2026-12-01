@@ -13,7 +13,7 @@ const loginEventSchema = new Schema({
   outcome: {
     type: String,
     required: true,
-    enum: ['failed_password', 'mfa_challenged', 'mfa_failed', 'succeeded'],
+    enum: ['failed_password', 'mfa_challenged', 'mfa_failed', 'blocked', 'succeeded'],
   },
   geo: {
     type: new Schema(
