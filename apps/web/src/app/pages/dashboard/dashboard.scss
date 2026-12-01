@@ -1,0 +1,262 @@
+.heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+h1 {
+  font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+}
+
+/* The day's figure: the one loud element of the page. */
+.hero {
+  display: grid;
+  gap: 1rem;
+  padding: clamp(1.5rem, 4vw, 2.75rem);
+  border-radius: 28px;
+  background:
+    radial-gradient(90% 120% at 100% 0%, var(--cobalt-deep) 0%, transparent 55%), var(--cobalt);
+  color: var(--whitewash);
+
+  h2 {
+    font-size: 1.35rem;
+    max-width: 32rem;
+  }
+}
+
+.hero-label {
+  font-family: var(--font-body);
+  font-weight: 600;
+  letter-spacing: 0;
+  color: rgb(255 255 255 / 0.85);
+}
+
+.amount {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(3.25rem, 11vw, 6.5rem);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.millimes {
+  font-size: 0.4em;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.currency {
+  margin-left: 0.25em;
+  font-size: 0.3em;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.hero-note {
+  margin: 0;
+  max-width: 36rem;
+  color: rgb(255 255 255 / 0.8);
+}
+
+kai-payday-runway {
+  margin-top: 1rem;
+}
+
+.bills {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: 4.5rem 1fr auto;
+    gap: 0.75rem;
+    padding-top: 0.35rem;
+    border-top: 1px solid rgb(255 255 255 / 0.18);
+  }
+}
+
+.bill-date {
+  color: rgb(255 255 255 / 0.7);
+}
+
+button.on-blue {
+  justify-self: start;
+  background: var(--whitewash);
+  color: var(--cobalt-deep);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+  margin-top: 2.5rem;
+}
+
+h2 {
+  font-size: 1.1rem;
+}
+
+.coach {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+}
+
+.nudge {
+  --edge: var(--cobalt);
+  padding: 1.1rem 1.25rem;
+  border-left: 4px solid var(--edge);
+  border-radius: 4px 16px 16px 4px;
+  background: #fff;
+
+  &[data-kind='security'] {
+    --edge: var(--alert);
+  }
+
+  &[data-kind='warning'] {
+    --edge: var(--cobalt-deep);
+  }
+
+  &[data-kind='celebration'] {
+    --edge: var(--jasmine);
+  }
+
+  h3 {
+    font-size: 1.05rem;
+    margin-top: 0.15rem;
+  }
+
+  p {
+    margin: 0.4rem 0 0;
+  }
+}
+
+.kind {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--edge);
+}
+
+/* Jasmine is too light for text on white: the edge carries the colour, the label stays dark. */
+[data-kind='celebration'] .kind {
+  color: var(--ink);
+}
+
+details {
+  margin-top: 0.5rem;
+  color: var(--ink-soft);
+
+  summary {
+    cursor: pointer;
+    font-size: 0.9rem;
+  }
+}
+
+.quiet {
+  color: var(--ink-soft);
+}
+
+.facts {
+  display: grid;
+  align-content: start;
+  gap: 1.75rem;
+
+  section {
+    display: grid;
+    gap: 0.5rem;
+    padding-top: 1rem;
+    border-top: 1.5px solid var(--mist);
+  }
+}
+
+.fact-line {
+  margin: 0;
+  font-weight: 600;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.35rem 1rem;
+  margin: 0;
+}
+
+dt {
+  color: var(--ink-soft);
+}
+
+dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Spent so far (bar) against the usual amount by this day (tick). */
+.pace {
+  position: relative;
+  height: 0.6rem;
+  border-radius: 999px;
+  background: var(--mist);
+
+  .spent {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: inherit;
+    background: var(--cobalt);
+  }
+
+  .usual {
+    position: absolute;
+    top: -0.3rem;
+    bottom: -0.3rem;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--ink);
+  }
+
+  &[data-pressure='HIGH'] .spent {
+    background: var(--alert);
+  }
+}
+
+.level {
+  padding: 0.2rem 0.75rem;
+  border-radius: 999px;
+  background: var(--calm-wash);
+  color: var(--cobalt-deep);
+}
+
+[data-level='MEDIUM'] .level,
+[data-level='HIGH'] .level {
+  background: var(--alert-wash);
+  color: var(--alert);
+}
+
+.reasons {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 52rem) {
+  .columns {
+    grid-template-columns: 1fr;
+  }
+}

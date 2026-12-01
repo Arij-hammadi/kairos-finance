@@ -1,10 +1,29 @@
 import { type Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/auth.guards';
-import { Home } from './pages/home/home';
-import { Login } from './pages/login/login';
 
+/**
+ * Single-page application: index.html is loaded once, then the router swaps components.
+ * loadComponent = lazy loading: a section's code is downloaded the first time it is opened.
+ */
 export const routes: Routes = [
-  { path: 'login', component: Login, canActivate: [guestGuard], title: 'Sign in · Kairos' },
-  { path: '', component: Home, canActivate: [authGuard], title: 'Kairos' },
+  {
+    path: 'login',
+    loadComponent: () => import('./pages/login/login').then((m) => m.Login),
+    canActivate: [guestGuard],
+    title: 'Sign in · Kairos',
+  },
+  {
+    // Signed-in area: one layout (section links), each section in its nested outlet.
+    path: '',
+    loadComponent: () => import('./layout/private-layout').then((m) => m.PrivateLayout),
+    canActivate: [authGuard],
+    children: [
+      {
+        path: '',
+        loadComponent: () => import('./pages/dashboard/dashboard').then((m) => m.Dashboard),
+        title: 'Today · Kairos',
+      },
+    ],
+  },
   { path: '**', redirectTo: '' },
 ];

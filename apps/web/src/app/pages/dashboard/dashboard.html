@@ -1,0 +1,178 @@
+<header class="heading">
+  <h1>{{ today | date: 'EEEE d MMMM' }}</h1>
+  <button type="button" class="link" (click)="load()" [disabled]="loading()">
+    {{ loading() ? 'Refreshing…' : 'Refresh' }}
+  </button>
+</header>
+
+@if (error(); as message) {
+  <p class="error" role="alert">{{ message }}</p>
+}
+@if (actionError(); as message) {
+  <p class="error" role="alert">{{ message }}</p>
+}
+
+@if (context(); as ctx) {
+  @switch (ctx.financialStatus) {
+    @case ('bank_not_linked') {
+      <section class="hero" aria-labelledby="link-title">
+        <h2 id="link-title">Connect your bank to see what you can spend today</h2>
+        <p class="hero-note">
+          Kairos reads your transactions to set aside your bills and your goal savings, then tells
+          you what is left for each day. This bank is simulated: no real data is used.
+        </p>
+        <button type="button" class="on-blue" (click)="linkBank()" [disabled]="linking()">
+          {{ linking() ? 'Connecting…' : 'Connect the demo bank' }}
+        </button>
+      </section>
+    }
+    @case ('bank_unavailable') {
+      <section class="hero" role="status">
+        <h2>Your bank isn't answering right now</h2>
+        <p class="hero-note">
+          Your figures will come back as soon as it does. Try Refresh in a minute.
+        </p>
+      </section>
+    }
+    @default {
+      @if (ctx.financial; as fin) {
+        <section class="hero" aria-labelledby="safe-title">
+          <h2 id="safe-title" class="hero-label">You can spend today</h2>
+          @if (masked()) {
+            <p class="amount">•••</p>
+            <p class="hero-note">
+              Amounts are hidden because this session looks unusual. They come back in a session
+              Kairos trusts.
+            </p>
+          } @else if (safeParts(); as parts) {
+            <p class="amount">
+              <span aria-hidden="true">
+                {{ parts.dinars }}<span class="millimes">.{{ parts.millimes }}</span>
+                <span class="currency">TND</span>
+              </span>
+              <span class="sr-only">{{ fin.safeToSpendPerDayMinor | tnd }} per day</span>
+            </p>
+            <p class="hero-note">
+              Every day until payday, with your bills and goal savings already set aside.
+            </p>
+          } @else {
+            <p class="amount">—</p>
+            <p class="hero-note">
+              Kairos hasn't found a regular income yet, so it can't share your money out per day.
+            </p>
+          }
+
+          @if (fin.daysToPayday !== null && fin.daysToPayday > 0) {
+            <kai-payday-runway [daysToPayday]="fin.daysToPayday" [bills]="fin.upcomingBills" />
+          }
+
+          @if (fin.upcomingBills.length > 0) {
+            <ul class="bills" aria-label="Upcoming bills">
+              @for (bill of fin.upcomingBills; track bill.counterpartyName + bill.expectedDate) {
+                <li>
+                  <span class="bill-date">{{ bill.expectedDate | date: 'd MMM' }}</span>
+                  <span>{{ bill.counterpartyName }}</span>
+                  <strong>{{ bill.amountMinor | tnd: masked() }}</strong>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+
+        <div class="columns">
+          <section class="coach" aria-labelledby="coach-title">
+            <h2 id="coach-title">From your coach</h2>
+            @if (coach(); as c) {
+              @for (nudge of c.nudges; track nudge.key) {
+                <article class="nudge" [attr.data-kind]="nudge.kind">
+                  <p class="kind">{{ kindLabels[nudge.kind] }}</p>
+                  <h3>{{ nudge.title }}</h3>
+                  <p>{{ nudge.message }}</p>
+                  <details>
+                    <summary>Why am I seeing this?</summary>
+                    <p>{{ nudge.reason }}</p>
+                  </details>
+                  @if (nudge.dismissible) {
+                    <button type="button" class="link" (click)="dismiss(nudge.key)">Not now</button>
+                  }
+                </article>
+              } @empty {
+                <p class="quiet">
+                  Nothing needs your attention. Kairos will speak up when it does.
+                </p>
+              }
+              @if (c.heldCount > 0) {
+                <p class="quiet" role="status">
+                  {{ c.heldCount }} more {{ c.heldCount === 1 ? 'message is' : 'messages are' }}
+                  waiting
+                  @if (c.receptivity.quietHours) {
+                    until the morning: it's quiet time.
+                  } @else {
+                    so you aren't flooded with advice.
+                  }
+                </p>
+              }
+            }
+          </section>
+
+          <aside class="facts">
+            <section aria-labelledby="month-title">
+              <h2 id="month-title">This month</h2>
+              <p class="fact-line">{{ pressureLabels[fin.budgetPressure] }}</p>
+              @if (pace(); as p) {
+                <div class="pace" [attr.data-pressure]="fin.budgetPressure" aria-hidden="true">
+                  <span class="spent" [style.width.%]="p.spent"></span>
+                  <span class="usual" [style.left.%]="p.usual"></span>
+                </div>
+              }
+              <dl>
+                <dt>Spent so far</dt>
+                <dd>{{ fin.monthToDateSpendingMinor | tnd: masked() }}</dd>
+                <dt>Usually by now</dt>
+                <dd>{{ fin.expectedSpendingToDateMinor | tnd: masked() }}</dd>
+              </dl>
+            </section>
+
+            <section aria-labelledby="goals-title">
+              <h2 id="goals-title">Set aside for your goals</h2>
+              <dl>
+                <dt>Still to save this pay cycle</dt>
+                <dd>{{ fin.goalsReserveMinor | tnd: masked() }}</dd>
+                @if (fin.goalSavingsHeldMinor > 0) {
+                  <dt>Kept in your current account</dt>
+                  <dd>{{ fin.goalSavingsHeldMinor | tnd: masked() }}</dd>
+                }
+              </dl>
+            </section>
+
+            <section aria-labelledby="balance-title">
+              <h2 id="balance-title">Your account</h2>
+              <dl>
+                <dt>Balance</dt>
+                <dd>{{ fin.balanceMinor | tnd: masked() }}</dd>
+                <dt>Left at payday, at your usual pace</dt>
+                <dd>{{ fin.projectedBalanceAtPaydayMinor | tnd: masked() }}</dd>
+              </dl>
+            </section>
+
+            <section aria-labelledby="session-title" [attr.data-level]="ctx.security.level">
+              <h2 id="session-title">This session</h2>
+              <p class="fact-line">
+                <span class="level">{{ levelLabels[ctx.security.level] }}</span>
+              </p>
+              @if (ctx.security.reasons.length > 0) {
+                <ul class="reasons">
+                  @for (reason of ctx.security.reasons; track reason) {
+                    <li>{{ reason }}</li>
+                  }
+                </ul>
+              }
+            </section>
+          </aside>
+        </div>
+      }
+    }
+  }
+} @else if (loading()) {
+  <p class="quiet" role="status">Reading your context…</p>
+}

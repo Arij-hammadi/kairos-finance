@@ -1,0 +1,128 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import {
+  type CoachResponse,
+  type KairosContext,
+  type NudgeKind,
+  type PressureLevel,
+} from '@kairos/shared';
+import { apiErrorMessage } from '../../core/api-error';
+import { KairosApi } from '../../core/kairos-api';
+import { TndPipe } from '../../core/tnd.pipe';
+import { PaydayRunway } from './payday-runway';
+
+const KIND_LABELS: Record<NudgeKind, string> = {
+  security: 'Security',
+  warning: 'Heads-up',
+  tip: 'Tip',
+  celebration: 'Well done',
+};
+
+const PRESSURE_LABELS: Record<PressureLevel, string> = {
+  LOW: 'At your usual pace',
+  MEDIUM: 'A little faster than usual',
+  HIGH: 'Well above your usual pace',
+};
+
+const LEVEL_LABELS: Record<KairosContext['security']['level'], string> = {
+  LOW: 'Trusted',
+  MEDIUM: 'Unusual',
+  HIGH: 'Suspicious',
+};
+
+/**
+ * Dashboard (Step 11b): the context made visible (R2) and the coach's advice (R4).
+ * Everything comes from two API calls; the page only presents, it never computes money.
+ */
+@Component({
+  selector: 'kai-dashboard',
+  imports: [TndPipe, DatePipe, PaydayRunway],
+  templateUrl: './dashboard.html',
+  styleUrl: './dashboard.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class Dashboard {
+  private readonly api = inject(KairosApi);
+
+  protected readonly context = signal<KairosContext | null>(null);
+  protected readonly coach = signal<CoachResponse | null>(null);
+  protected readonly loading = signal(true);
+  protected readonly error = signal<string | null>(null);
+  protected readonly actionError = signal<string | null>(null);
+  protected readonly linking = signal(false);
+
+  protected readonly kindLabels = KIND_LABELS;
+  protected readonly pressureLabels = PRESSURE_LABELS;
+  protected readonly levelLabels = LEVEL_LABELS;
+  protected readonly today = new Date();
+
+  /** Same rule as the coach (ADR 0025): amounts are hidden unless the session is LOW risk. */
+  protected readonly masked = computed(() => this.context()?.security.level !== 'LOW');
+
+  /** Safe-to-spend split for display: whole dinars large, millimes small. */
+  protected readonly safeParts = computed(() => {
+    const minor = this.context()?.financial?.safeToSpendPerDayMinor;
+    if (minor === null || minor === undefined) return null;
+    const sign = minor < 0 ? '-' : '';
+    const abs = Math.abs(minor);
+    return {
+      dinars: `${sign}${Math.floor(abs / 1000).toLocaleString('en-US')}`,
+      millimes: String(abs % 1000).padStart(3, '0'),
+    };
+  });
+
+  /** Month pace: spent so far against the usual amount by this day (both as a 0-100 scale). */
+  protected readonly pace = computed(() => {
+    const fin = this.context()?.financial;
+    if (!fin || fin.expectedSpendingToDateMinor === null) return null;
+    const scale = Math.max(fin.monthToDateSpendingMinor, fin.expectedSpendingToDateMinor) * 1.15;
+    if (scale <= 0) return null;
+    return {
+      spent: (fin.monthToDateSpendingMinor / scale) * 100,
+      usual: (fin.expectedSpendingToDateMinor / scale) * 100,
+    };
+  });
+
+  constructor() {
+    void this.load();
+  }
+
+  protected async load(): Promise<void> {
+    this.loading.set(true);
+    this.error.set(null);
+    try {
+      // Independent calls: fetched in parallel.
+      const [context, coach] = await Promise.all([this.api.getContext(), this.api.getCoach()]);
+      this.context.set(context);
+      this.coach.set(coach);
+    } catch (err) {
+      this.error.set(apiErrorMessage(err));
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  protected async dismiss(key: string): Promise<void> {
+    this.actionError.set(null);
+    try {
+      await this.api.dismissNudge(key);
+      // The arbiter decides again: a held-back message may now take the free place.
+      this.coach.set(await this.api.getCoach());
+    } catch (err) {
+      this.actionError.set(apiErrorMessage(err));
+    }
+  }
+
+  protected async linkBank(): Promise<void> {
+    this.linking.set(true);
+    this.actionError.set(null);
+    try {
+      await this.api.linkBank();
+      await this.load();
+    } catch (err) {
+      this.actionError.set(apiErrorMessage(err));
+    } finally {
+      this.linking.set(false);
+    }
+  }
+}
