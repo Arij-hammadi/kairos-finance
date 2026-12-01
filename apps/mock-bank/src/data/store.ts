@@ -1,6 +1,11 @@
 import type { BankAccount, BankTransaction } from '@kairos/shared';
 import { env } from '../config/env.js';
-import { generateCustomerData, parseAccountId, type LabelledTransaction } from './generator.js';
+import {
+  generateCustomerData,
+  hasSavingsAccount,
+  parseAccountId,
+  type LabelledTransaction,
+} from './generator.js';
 
 /** Demo transactions injected at runtime, per customer. In memory: lost on restart. */
 const injected = new Map<string, LabelledTransaction[]>();
@@ -40,6 +45,8 @@ export function getTransactions(
 ): BankTransaction[] | null {
   const parsed = parseAccountId(accountId);
   if (!parsed) return null;
+  // A savings account that this customer does not have does not exist (404).
+  if (parsed.type === 'SAVINGS' && !hasSavingsAccount(parsed.customerId)) return null;
   return customerTransactions(parsed.customerId, now)
     .filter((tx) => tx.accountId === accountId)
     .filter((tx) => {

@@ -37,6 +37,15 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 type Template = Pick<MerchantTemplate, 'name' | 'label' | 'category' | 'channel'>;
 
+/**
+ * About 1 customer in 4 has only a current account (no savings account, no automatic
+ * transfer to savings). Drawn from its own hash, so the profiles of the other customers
+ * (salary, bills, spending) do not change.
+ */
+export function hasSavingsAccount(customerId: string): boolean {
+  return hashString(`${customerId}:savings-account`) % 4 !== 0;
+}
+
 export function accountIdFor(type: 'CURRENT' | 'SAVINGS', customerId: string): string {
   return `${type === 'CURRENT' ? 'cur' : 'sav'}_${customerId}`;
 }
@@ -100,6 +109,7 @@ export function generateCustomerData(
   // lifestyle factor: some customers save easily, others are tight. Drawn last, so the
   // profile values above (salary, employer, bills, balances) do not change.
   const spendScale = (salaryMinor / 4_660_000) * (0.8 + profile.next() * 0.35);
+  const withSavings = hasSavingsAccount(customerId);
 
   const transactions: LabelledTransaction[] = [];
   let sequence = 0;
@@ -158,7 +168,8 @@ export function generateCustomerData(
       );
     }
 
-    if (dayOfMonth === 26) {
+    // Customers with a single account have no automatic transfer to savings.
+    if (dayOfMonth === 26 && withSavings) {
       const when = atTime(day, daily, 9, 11);
       push(
         currentId,
@@ -237,7 +248,7 @@ export function generateCustomerData(
       .reduce((sum, tx) => sum + tx.amountMinor, opening);
 
   const ibanRandom = new SeededRandom(hashString(`${customerId}:iban`));
-  const accounts: BankAccount[] = [
+  const allAccounts: BankAccount[] = [
     {
       accountId: currentId,
       customerId,
@@ -257,6 +268,7 @@ export function generateCustomerData(
       balanceMinor: balanceOf(savingsId, openingSavingsMinor),
     },
   ];
+  const accounts = allAccounts.filter((account) => withSavings || account.type !== 'SAVINGS');
 
   return { accounts, transactions };
 }
