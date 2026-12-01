@@ -17,7 +17,8 @@ export interface SecurityFeatures {
   timezoneMismatch: boolean;
 }
 
-export type LoginOutcome = 'failed_password' | 'mfa_challenged' | 'mfa_failed' | 'succeeded';
+export type LoginOutcome =
+  'failed_password' | 'mfa_challenged' | 'mfa_failed' | 'blocked' | 'succeeded';
 
 /** A past login as shown in the Security Center (no IP, no device identifier). */
 export interface LoginEventView {
