@@ -28,6 +28,7 @@ Format: Context, Decision, Alternatives considered, Consequences (see [ADR 0001]
 | [0021](0021-adaptive-login-policy.md)                             | Adaptive login policy                                            | Accepted | R1, R4      |
 | [0022](0022-transaction-insights.md)                              | Transaction insights                                             | Accepted | R2, R3, R5  |
 | [0023](0023-savings-goals.md)                                     | Savings goals                                                    | Accepted | R1, R3, R4  |
+| [0024](0024-safe-to-spend-with-goals.md)                          | Safe-to-spend with goals                                         | Accepted | R2, R3, R4  |
 
 ## Adding a decision
 
