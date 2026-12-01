@@ -5,7 +5,7 @@ import { HttpError } from '../lib/http-error.js';
 import { requireAuth } from '../middleware/require-auth.js';
 import { getLinkedCustomerId, loadBankSnapshot } from '../services/bank.service.js';
 import { buildKairosContext } from '../services/context.service.js';
-import { computeFinancialContext } from '../services/financial-context.service.js';
+import { buildFinancialContext } from '../services/budget.service.js';
 
 export const contextRouter = Router();
 contextRouter.use(requireAuth);
@@ -41,10 +41,11 @@ contextRouter.get('/', async (req, res) => {
 
 /** Financial part of the context only. */
 contextRouter.get('/financial', async (req, res) => {
-  const customerId = await getLinkedCustomerId(req.auth?.userId ?? '');
+  const userId = req.auth?.userId ?? '';
+  const customerId = await getLinkedCustomerId(userId);
   const now = new Date();
   const { accounts, transactions } = await loadBankSnapshot(customerId, now);
-  const body: FinancialContext = computeFinancialContext(accounts, transactions, now);
+  const body: FinancialContext = await buildFinancialContext(userId, accounts, transactions, now);
   res.setHeader('Cache-Control', 'no-store');
   res.json(body);
 });

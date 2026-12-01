@@ -3,7 +3,7 @@ import type { ContextSignals } from '../lib/context-signals.js';
 import { HttpError } from '../lib/http-error.js';
 import { Session } from '../models/session.model.js';
 import { getLinkedCustomerId, loadBankSnapshot } from './bank.service.js';
-import { computeFinancialContext } from './financial-context.service.js';
+import { buildFinancialContext } from './budget.service.js';
 import { computeReceptivity } from './receptivity.service.js';
 import { assessSessionRisk } from './security-features.service.js';
 
@@ -22,7 +22,7 @@ async function loadFinancialPart(userId: string, now: Date): Promise<FinancialPa
     const customerId = await getLinkedCustomerId(userId);
     const { accounts, transactions } = await loadBankSnapshot(customerId, now);
     return {
-      financial: computeFinancialContext(accounts, transactions, now),
+      financial: await buildFinancialContext(userId, accounts, transactions, now),
       financialStatus: 'available',
     };
   } catch (err) {

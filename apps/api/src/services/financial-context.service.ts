@@ -46,6 +46,16 @@ function nextOccurrence(dayOfMonth: number, now: Date): Date {
   return candidate;
 }
 
+/**
+ * Start of the current pay cycle: the last payday (one calendar month before the next one).
+ * Without a detected payday, the last 30 days.
+ */
+export function payCycleStart(daysToPayday: number | null, now: Date): Date {
+  if (daysToPayday === null) return new Date(now.getTime() - 30 * DAY_MS);
+  const nextPayday = new Date(startOfDay(now).getTime() + daysToPayday * DAY_MS);
+  return new Date(nextPayday.getFullYear(), nextPayday.getMonth() - 1, nextPayday.getDate());
+}
+
 function mostFrequent(values: number[]): number | null {
   const counts = new Map<number, number>();
   for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
@@ -154,11 +164,26 @@ function spendingBetween(transactions: BankTransaction[], from: Date, to: Date):
     .reduce((sum, tx) => sum + -tx.amountMinor, 0);
 }
 
+/** What the user's goals and habits add to the bank data (Step 10c). */
+export interface BudgetInputs {
+  /** Goal savings still to put aside before the next payday (0 without goals). */
+  goalsReserveMinor?: number;
+  /** Usual variable spending per day (recurring bills excluded), for the forecast. */
+  usualDailySpendingMinor?: number | null;
+  /** Goal savings kept inside the current account (no savings account): not spendable. */
+  goalSavingsHeldMinor?: number;
+}
+
 /** Builds the financial context of the user's current account. */
 export function computeFinancialContext(
   accounts: BankAccount[],
   allTransactions: BankTransaction[],
   now: Date,
+  {
+    goalsReserveMinor = 0,
+    usualDailySpendingMinor = null,
+    goalSavingsHeldMinor = 0,
+  }: BudgetInputs = {},
 ): FinancialContext {
   const current = accounts.find((account) => account.type === 'CURRENT');
   const transactions = excludeInternalTransfers(allTransactions).filter(
@@ -198,9 +223,14 @@ export function computeFinancialContext(
   const in7Days = toLocalDate(new Date(startOfDay(now).getTime() + 7 * DAY_MS));
   const billsDueIn7Days = upcomingBills.filter((bill) => bill.expectedDate <= in7Days).length;
 
-  // --- Safe to spend per day until payday ---
+  // --- Safe to spend per day until payday ("pay yourself first") ---
+  // Bills due before payday and this cycle's goal savings are set aside first; what is left
+  // is spread over the remaining days.
   const balanceMinor = current?.balanceMinor ?? 0;
   let safeToSpendPerDayMinor: number | null = null;
+  let projectedBalanceAtPaydayMinor: number | null = null;
+  // Without a savings account, goal savings stay in the current account: not spendable.
+  const spendableMinor = balanceMinor - goalSavingsHeldMinor;
   if (daysToPayday !== null && daysToPayday > 0) {
     const paydayDate = toLocalDate(new Date(startOfDay(now).getTime() + daysToPayday * DAY_MS));
     const billsBeforePayday = upcomingBills
@@ -208,8 +238,13 @@ export function computeFinancialContext(
       .reduce((sum, bill) => sum + bill.amountMinor, 0);
     safeToSpendPerDayMinor = Math.max(
       0,
-      Math.floor((balanceMinor - billsBeforePayday) / daysToPayday),
+      Math.floor((spendableMinor - billsBeforePayday - goalsReserveMinor) / daysToPayday),
     );
+    // Forecast: the balance left at payday if spending continues at the usual pace.
+    if (usualDailySpendingMinor !== null) {
+      projectedBalanceAtPaydayMinor =
+        spendableMinor - billsBeforePayday - usualDailySpendingMinor * daysToPayday;
+    }
   }
 
   // --- Budget pressure ---
@@ -230,5 +265,8 @@ export function computeFinancialContext(
     upcomingBills,
     billsDueIn7Days,
     safeToSpendPerDayMinor,
+    goalsReserveMinor,
+    goalSavingsHeldMinor,
+    projectedBalanceAtPaydayMinor,
   };
 }
