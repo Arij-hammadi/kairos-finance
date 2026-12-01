@@ -7,6 +7,7 @@ import { logger } from './lib/logger.js';
 import { requireApiKey } from './middleware/api-key.js';
 import { accountsRouter } from './routes/accounts.routes.js';
 import { simulationRouter } from './routes/simulation.routes.js';
+import { transfersRouter } from './routes/transfers.routes.js';
 
 /** Uniform error responses; internal details go to logs only. */
 const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
@@ -69,6 +70,7 @@ export function createApp(): Express {
   });
 
   app.use('/v1', requireApiKey, accountsRouter);
+  app.use('/v1', requireApiKey, transfersRouter);
 
   // Demo-only routes do not even exist unless explicitly enabled.
   if (env.MOCK_BANK_SIMULATION_ENABLED) {
