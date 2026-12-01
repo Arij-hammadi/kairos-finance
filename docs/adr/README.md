@@ -26,6 +26,7 @@ Format: Context, Decision, Alternatives considered, Consequences (see [ADR 0001]
 | [0019](0019-transaction-categorizer.md)                           | Transaction categorizer                                          | Accepted | R3, R5      |
 | [0020](0020-spending-anomaly-model.md)                            | Spending anomaly model                                           | Accepted | R3, R5      |
 | [0021](0021-adaptive-login-policy.md)                             | Adaptive login policy                                            | Accepted | R1, R4      |
+| [0022](0022-transaction-insights.md)                              | Transaction insights                                             | Accepted | R2, R3, R5  |
 
 ## Adding a decision
 
