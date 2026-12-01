@@ -41,8 +41,14 @@ export interface FinancialContext {
   budgetPressure: PressureLevel;
   upcomingBills: UpcomingBill[];
   billsDueIn7Days: number;
-  /** (balance - bills due before payday) / days to payday, or null if unknown. */
+  /** (balance - bills due before payday - goals reserve) / days to payday, or null if unknown. */
   safeToSpendPerDayMinor: number | null;
+  /** This pay cycle's goal savings not yet put aside: protected from daily spending. */
+  goalsReserveMinor: number;
+  /** Goal savings kept in the current account when there is no savings account: not spendable. */
+  goalSavingsHeldMinor: number;
+  /** Free money at payday at the usual pace (bills paid, held goal savings excluded), or null. */
+  projectedBalanceAtPaydayMinor: number | null;
 }
 
 /** Whether the user is receptive to non-urgent messages right now. */
