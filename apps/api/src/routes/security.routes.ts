@@ -40,6 +40,8 @@ securityRouter.get('/logins', async (req, res) => {
       browser: event.browser,
       os: event.os,
       knownDevice: !(event.features as SecurityFeatures).isNewDevice,
+      ruleScore: event.ruleScore ?? null,
+      aiScore: event.aiScore ?? null,
       demoOverride: event.demoOverride,
       risk: {
         level: event.riskLevel as SecurityLevel,

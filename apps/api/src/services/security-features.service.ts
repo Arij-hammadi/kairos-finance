@@ -1,4 +1,5 @@
 import type { GeoLocation, SecurityContext, SecurityFeatures, SecurityLevel } from '@kairos/shared';
+import type { AiLoginScore } from '../lib/ai-client.js';
 import type { ContextSignals } from '../lib/context-signals.js';
 import { distanceKm } from '../lib/geo.js';
 import { isBlocklisted } from '../lib/ip-blocklist.js';
@@ -157,6 +158,36 @@ export function assessRisk(features: SecurityFeatures, signals: ContextSignals):
     riskScore,
     reasons: matched.map((rule) => rule.reason(features, signals)),
   };
+}
+
+/** Readable names of the model's features, for the explanation shown to the user. */
+const AI_FEATURE_LABELS: Readonly<Record<string, string>> = {
+  isNewDevice: 'new device',
+  isNewCountry: 'new country',
+  distanceFromLastKm: 'distance from the previous login',
+  travelSpeedKmh: 'travel speed',
+  hourDeviation: 'login hour',
+  failedAttempts1h: 'recent failed attempts',
+  ipBlocklisted: 'network reputation',
+  timezoneMismatch: 'device time zone',
+};
+
+/**
+ * Hybrid risk (ADR 0006): the rules decide, and the AI can only RAISE the risk, and only
+ * when it is confident (isAnomaly). It never lowers a rule decision: a blocklisted network
+ * stays HIGH even if the model has seen similar logins. Without an AI score, rules only.
+ */
+export function combineRisk(rules: SecurityContext, ai: AiLoginScore | null): SecurityContext {
+  if (!ai?.isAnomaly || ai.anomalyScore <= rules.riskScore) {
+    return rules;
+  }
+  const riskScore = Math.min(1, Math.round(ai.anomalyScore * 100) / 100);
+  const unusual = ai.unusualFeatures.map((name) => AI_FEATURE_LABELS[name] ?? name);
+  const reason =
+    unusual.length > 0
+      ? `Unusual combination for normal logins (AI): ${unusual.join(', ')}`
+      : 'Unusual combination for normal logins (AI)';
+  return { level: levelFor(riskScore), riskScore, reasons: [...rules.reasons, reason] };
 }
 
 /** What the session remembers about its login (see SessionSecuritySnapshot). */

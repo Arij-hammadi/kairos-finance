@@ -36,6 +36,14 @@ const BaseEnvSchema = z.object({
     .transform((value) => value === 'true'),
   /** Time zone used when neither the client nor the IP location provides one. */
   DEFAULT_TIMEZONE: z.string().default('Africa/Tunis'),
+  /**
+   * Internal AI engine (ADR 0017). Without a key the AI is disabled and the rules decide
+   * alone; with one, the API calls the engine with a short timeout and falls back to the
+   * rules whenever it is slow or unavailable (ADR 0006).
+   */
+  AI_ENGINE_URL: z.url().default('http://127.0.0.1:8000'),
+  AI_ENGINE_API_KEY: z.string().min(32, 'must be at least 32 characters').optional(),
+  AI_ENGINE_TIMEOUT_MS: z.coerce.number().int().min(100).max(10_000).default(1500),
   MONGODB_URI: z
     .string()
     .regex(/^mongodb(\+srv)?:\/\/.+/, 'must start with mongodb:// or mongodb+srv://'),

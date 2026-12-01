@@ -1,10 +1,12 @@
 import mongoose, { type Types } from 'mongoose';
 import type { GeoLocation, LoginOutcome, SecurityContext, SecurityFeatures } from '@kairos/shared';
+import { type AiClient, type AiLoginScore, httpAiClient } from '../lib/ai-client.js';
 import type { ContextSignals } from '../lib/context-signals.js';
 import { Device } from '../models/device.model.js';
 import { LoginEvent } from '../models/login-event.model.js';
 import {
   assessRisk,
+  combineRisk,
   computeSecurityFeatures,
   type PastLogin,
 } from './security-features.service.js';
@@ -16,6 +18,11 @@ const HOUR_MS = 60 * 60 * 1000;
 
 export interface RiskEvaluation {
   features: SecurityFeatures;
+  /** Rule-based risk alone (kept for auditing and evaluation). */
+  ruleRisk: SecurityContext;
+  /** AI opinion, or null when the AI is disabled or unavailable. */
+  ai: AiLoginScore | null;
+  /** Final hybrid risk: what the adaptation engine and the user see. */
   risk: SecurityContext;
 }
 
@@ -23,6 +30,7 @@ export interface RiskEvaluation {
 export async function evaluateLoginRisk(
   userId: Types.ObjectId,
   signals: ContextSignals,
+  aiClient: AiClient = httpAiClient,
 ): Promise<RiskEvaluation> {
   const [pastEvents, device, failedAttempts1h] = await Promise.all([
     LoginEvent.find({ userId, outcome: 'succeeded' }).sort({ at: -1 }).limit(HISTORY_LIMIT).lean(),
@@ -48,7 +56,9 @@ export async function evaluateLoginRisk(
     deviceSeenCount: device?.seenCount ?? 0,
     failedAttempts1h,
   });
-  return { features, risk: assessRisk(features, signals) };
+  const ruleRisk = assessRisk(features, signals);
+  const ai = await aiClient.scoreLogin(features);
+  return { features, ruleRisk, ai, risk: combineRisk(ruleRisk, ai) };
 }
 
 /** Stores a login attempt with its context and risk evaluation (no raw IP). */
@@ -73,6 +83,9 @@ export async function recordLoginEvent(
     riskScore: evaluation.risk.riskScore,
     riskLevel: evaluation.risk.level,
     reasons: evaluation.risk.reasons,
+    ruleScore: evaluation.ruleRisk.riskScore,
+    aiScore: evaluation.ai?.anomalyScore ?? null,
+    aiModelVersion: evaluation.ai?.modelVersion ?? null,
   });
 }
 

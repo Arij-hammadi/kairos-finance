@@ -33,6 +33,10 @@ const loginEventSchema = new Schema({
   riskScore: { type: Number, required: true },
   riskLevel: { type: String, required: true, enum: ['LOW', 'MEDIUM', 'HIGH'] },
   reasons: { type: [String], required: true },
+  // Hybrid audit trail (ADR 0006): rule score, AI score and the model version that gave it.
+  ruleScore: { type: Number, default: null },
+  aiScore: { type: Number, default: null },
+  aiModelVersion: { type: String, default: null },
 });
 
 loginEventSchema.index({ userId: 1, at: -1 });
