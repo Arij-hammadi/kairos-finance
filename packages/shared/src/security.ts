@@ -30,7 +30,12 @@ export interface LoginEventView {
   os: string;
   knownDevice: boolean;
   demoOverride: boolean;
+  /** Final (hybrid) risk. */
   risk: SecurityContext;
+  /** Rule-based score alone (null for events recorded before Step 8e). */
+  ruleScore: number | null;
+  /** AI anomaly score (null when the AI was disabled or unavailable). */
+  aiScore: number | null;
 }
 
 /** A trusted device as shown in the Security Center (no identifier or hash). */
