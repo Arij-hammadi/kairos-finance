@@ -3,10 +3,13 @@
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from datetime import datetime
 from typing import Annotated
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+import numpy as np
 from fastapi import APIRouter, Depends, FastAPI, Request, Response
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 from pydantic.alias_generators import to_camel
 
 from app.artifacts import ModelIntegrityError
@@ -15,7 +18,9 @@ from app.errors import ApiError, register_error_handlers
 from app.login.features import LoginFeatures, to_vector
 from app.login.model import LoginAnomalyModel
 from app.security import require_api_key
+from app.transactions.anomaly import SpendingAnomalyModel
 from app.transactions.categorizer import TransactionCategorizer
+from app.transactions.spending import Transaction, spending_features
 
 SERVICE_NAME = "kairos-ai-engine"
 # Uvicorn configures this logger: messages appear with the server logs.
@@ -71,6 +76,53 @@ class CategorizeResponse(CamelModel):
     results: list[CategoryResult]
 
 
+class Location(CamelModel):
+    city: str = Field(min_length=1, max_length=80)
+    country: str = Field(pattern=r"^[A-Z]{2}$")
+
+
+class BankTransactionIn(CamelModel):
+    """Same field names as BankTransaction in @kairos/shared (extra fields are ignored)."""
+
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="ignore")
+
+    transaction_id: str = Field(min_length=1, max_length=100)
+    booked_at: AwareDatetime
+    amount_minor: int = Field(ge=-100_000_000_000, le=100_000_000_000)
+    counterparty_name: str = Field(min_length=1, max_length=120)
+    location: Location | None = None
+
+
+class ScoreSpendingRequest(CamelModel):
+    """The user's recent history; only debits booked at or after `since` are scored."""
+
+    timezone: str = Field(default="Africa/Tunis", max_length=64)
+    since: AwareDatetime
+    transactions: list[BankTransactionIn] = Field(min_length=1, max_length=2000)
+
+    @field_validator("timezone")
+    @classmethod
+    def known_timezone(cls, value: str) -> str:
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError) as error:
+            raise ValueError("must be an IANA time zone such as Africa/Tunis") from error
+        return value
+
+
+class SpendingResult(CamelModel):
+    transaction_id: str
+    anomaly_score: float
+    is_anomaly: bool
+    unusual_features: list[str]
+
+
+class ScoreSpendingResponse(CamelModel):
+    model: str
+    model_version: str
+    results: list[SpendingResult]
+
+
 def get_login_model(request: Request) -> LoginAnomalyModel:
     model: LoginAnomalyModel | None = request.app.state.login_model
     if model is None:
@@ -86,6 +138,13 @@ def get_categorizer(request: Request) -> TransactionCategorizer:
     return model
 
 
+def get_spending_model(request: Request) -> SpendingAnomalyModel:
+    model: SpendingAnomalyModel | None = request.app.state.spending_model
+    if model is None:
+        raise ApiError(503, "model_unavailable", "The spending model is not loaded.")
+    return model
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Loads the models once at startup. A missing model never prevents startup."""
@@ -93,6 +152,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     for attribute, label, loader in (
         ("login_model", "login model", LoginAnomalyModel.load),
         ("categorizer", "transaction categorizer", TransactionCategorizer.load),
+        ("spending_model", "spending model", SpendingAnomalyModel.load),
     ):
         try:
             model = loader(directory)
@@ -119,6 +179,7 @@ def create_app() -> FastAPI:
     )
     app.state.login_model = None
     app.state.categorizer = None
+    app.state.spending_model = None
     register_error_handlers(app)
 
     @app.middleware("http")
@@ -147,7 +208,11 @@ def create_app() -> FastAPI:
                 version=str(model.metadata["version"]),
                 trained_at=str(model.metadata["trainedAt"]),
             )
-            for model in (request.app.state.login_model, request.app.state.categorizer)
+            for model in (
+                request.app.state.login_model,
+                request.app.state.categorizer,
+                request.app.state.spending_model,
+            )
             if model is not None
         ]
         return ModelsResponse(models=loaded)
@@ -188,6 +253,47 @@ def create_app() -> FastAPI:
                     ],
                 )
                 for item, prediction in zip(body.transactions, predictions, strict=True)
+            ],
+        )
+
+    @v1.post(
+        "/score/transactions", response_model=ScoreSpendingResponse, response_model_by_alias=True
+    )
+    def score_transactions(
+        body: ScoreSpendingRequest,
+        model: Annotated[SpendingAnomalyModel, Depends(get_spending_model)],
+    ) -> ScoreSpendingResponse:
+        """Anomaly score of recent debits, each compared with the user's earlier spending."""
+        history = [
+            Transaction(
+                id=item.transaction_id,
+                booked_at=item.booked_at,
+                amount_minor=item.amount_minor,
+                counterparty=item.counterparty_name,
+                city=item.location.city if item.location else None,
+                country=item.location.country if item.location else None,
+            )
+            for item in body.transactions
+        ]
+        since: datetime = body.since
+        recent = [
+            (tx, vector)
+            for tx, vector in spending_features(history, body.timezone)
+            if tx.booked_at >= since
+        ]
+        matrix = np.vstack([vector for _, vector in recent]) if recent else np.empty((0, 0))
+        scores = model.score_many(matrix)
+        return ScoreSpendingResponse(
+            model=str(model.metadata["name"]),
+            model_version=str(model.metadata["version"]),
+            results=[
+                SpendingResult(
+                    transaction_id=tx.id,
+                    anomaly_score=score.anomaly_score,
+                    is_anomaly=score.is_anomaly,
+                    unusual_features=score.unusual_features,
+                )
+                for (tx, _), score in zip(recent, scores, strict=True)
             ],
         )
 
