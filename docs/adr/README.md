@@ -24,6 +24,7 @@ Format: Context, Decision, Alternatives considered, Consequences (see [ADR 0001]
 | [0017](0017-python-ai-engine-service.md)                          | Python AI engine service                                         | Accepted | R5          |
 | [0018](0018-login-anomaly-model.md)                               | Login anomaly model                                              | Accepted | R3, R5      |
 | [0019](0019-transaction-categorizer.md)                           | Transaction categorizer                                          | Accepted | R3, R5      |
+| [0020](0020-spending-anomaly-model.md)                            | Spending anomaly model                                           | Accepted | R3, R5      |
 
 ## Adding a decision
 
