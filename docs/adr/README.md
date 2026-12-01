@@ -32,6 +32,7 @@ Format: Context, Decision, Alternatives considered, Consequences (see [ADR 0001]
 | [0025](0025-savings-coach-and-notification-arbiter.md)            | Savings coach and notification arbiter                           | Accepted | R1, R4      |
 | [0026](0026-continuous-session-control-and-step-up.md)            | Continuous session control and step-up                           | Accepted | R4, R5      |
 | [0027](0027-real-transfers-for-goal-contributions.md)             | Real transfers for goal contributions                            | Accepted | R3, R4, R5  |
+| [0028](0028-web-client-session-and-context-signals.md)            | Web client, session handling and context signals                 | Accepted | R1, R3, R5  |
 
 ## Adding a decision
 
