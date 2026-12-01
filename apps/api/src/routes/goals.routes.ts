@@ -10,6 +10,7 @@ import type {
 } from '@kairos/shared';
 import { HttpError } from '../lib/http-error.js';
 import { requireAuth } from '../middleware/require-auth.js';
+import { requireCalmContext } from '../middleware/require-calm-context.js';
 import { validateBody } from '../middleware/validate.js';
 import { Goal, MAX_CONTRIBUTIONS_KEPT } from '../models/goal.model.js';
 import { getLinkedCustomerId, loadBankSnapshot } from '../services/bank.service.js';
@@ -213,46 +214,51 @@ goalsRouter.patch('/:id', validateBody(updateSchema), async (req, res) => {
   res.json(await respondWithGoal(userId, id));
 });
 
-goalsRouter.post('/:id/contributions', validateBody(contributionSchema), async (req, res) => {
-  const userId = req.auth?.userId ?? '';
-  const id = String(req.params.id);
-  requireValidId(id);
-  const { amountMinor } = req.body as ContributionInput;
+goalsRouter.post(
+  '/:id/contributions',
+  requireCalmContext,
+  validateBody(contributionSchema),
+  async (req, res) => {
+    const userId = req.auth?.userId ?? '';
+    const id = String(req.params.id);
+    requireValidId(id);
+    const { amountMinor } = req.body as ContributionInput;
 
-  // Atomic: the balance check and the update happen in one database operation, so two
-  // simultaneous withdrawals can never take the savings below zero.
-  const goal = await Goal.findOneAndUpdate(
-    {
-      _id: id,
-      userId,
-      // Server-written operator, explicitly trusted (sanitizeFilter is on in db/mongo.ts).
-      savedMinor: mongoose.trusted({ $gte: Math.max(0, -amountMinor) }),
-    },
-    {
-      $inc: { savedMinor: amountMinor },
-      $push: {
-        contributions: {
-          $each: [{ at: new Date(), amountMinor }],
-          $slice: -MAX_CONTRIBUTIONS_KEPT,
+    // Atomic: the balance check and the update happen in one database operation, so two
+    // simultaneous withdrawals can never take the savings below zero.
+    const goal = await Goal.findOneAndUpdate(
+      {
+        _id: id,
+        userId,
+        // Server-written operator, explicitly trusted (sanitizeFilter is on in db/mongo.ts).
+        savedMinor: mongoose.trusted({ $gte: Math.max(0, -amountMinor) }),
+      },
+      {
+        $inc: { savedMinor: amountMinor },
+        $push: {
+          contributions: {
+            $each: [{ at: new Date(), amountMinor }],
+            $slice: -MAX_CONTRIBUTIONS_KEPT,
+          },
         },
       },
-    },
-    { returnDocument: 'after' },
-  );
-
-  if (!goal) {
-    // Either not the user's goal (404) or not enough saved for this withdrawal (409).
-    const exists = await Goal.exists({ _id: id, userId });
-    if (!exists) throw goalNotFound();
-    throw new HttpError(
-      409,
-      'insufficient_savings',
-      'You cannot take back more than is saved for this goal.',
+      { returnDocument: 'after' },
     );
-  }
-  req.log.info({ userId, goalId: id, event: 'goal_contribution' }, 'goal contribution');
-  res.json(await respondWithGoal(userId, id));
-});
+
+    if (!goal) {
+      // Either not the user's goal (404) or not enough saved for this withdrawal (409).
+      const exists = await Goal.exists({ _id: id, userId });
+      if (!exists) throw goalNotFound();
+      throw new HttpError(
+        409,
+        'insufficient_savings',
+        'You cannot take back more than is saved for this goal.',
+      );
+    }
+    req.log.info({ userId, goalId: id, event: 'goal_contribution' }, 'goal contribution');
+    res.json(await respondWithGoal(userId, id));
+  },
+);
 
 goalsRouter.delete('/:id', async (req, res) => {
   const userId = req.auth?.userId ?? '';

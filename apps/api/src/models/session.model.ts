@@ -9,6 +9,8 @@ const sessionSchema = new Schema(
     mfaPending: { type: Boolean, required: true, default: false },
     // Wrong codes on this pending session; deleted after the maximum.
     failedMfaAttempts: { type: Number, required: true, default: 0 },
+    // Last second factor confirmed during the session (step-up for sensitive actions, Step 9b).
+    stepUpAt: { type: Date, default: null },
     expiresAt: { type: Date, required: true },
     lastSeenAt: { type: Date, required: true, default: () => new Date() },
     // Security context at login: the baseline used to detect drift during the session.

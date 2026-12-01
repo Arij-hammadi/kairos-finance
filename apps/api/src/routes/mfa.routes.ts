@@ -24,6 +24,7 @@ import {
   createSession,
   deleteSession,
   recordFailedMfaAttempt,
+  recordStepUp,
 } from '../services/session.service.js';
 
 const codeSchema = z.object({
@@ -185,3 +186,36 @@ mfaRouter.post('/disable', requireAuth, validateBody(codeSchema), async (req, re
   req.log.info({ userId: user.id, event: 'mfa_disabled' }, 'mfa disabled');
   res.status(204).end();
 });
+
+/**
+ * Step-up (Step 9b): a fresh code confirms that the person in a risky session is the owner.
+ * Sensitive actions are then allowed for a few minutes (decideSensitiveAction).
+ */
+mfaRouter.post(
+  '/step-up',
+  mfaRateLimiter,
+  requireAuth,
+  validateBody(codeSchema),
+  async (req, res) => {
+    const { code } = req.body as CodeInput;
+    const auth = req.auth;
+    if (!auth) {
+      throw new HttpError(401, 'unauthenticated', 'Authentication required.');
+    }
+    const user = await User.findById(auth.userId).select('+mfaSecretEnc');
+    if (!user?.mfaEnabled || !user.mfaSecretEnc) {
+      throw new HttpError(409, 'mfa_not_enabled', 'Two-factor authentication is not enabled.');
+    }
+
+    const secret = decryptSecret(user.mfaSecretEnc, user.id);
+    const counter = verifyTotpCode(secret, code, user.mfaLastUsedCounter ?? null);
+    if (counter === null || !(await consumeCounter(user.id, counter))) {
+      req.log.warn({ userId: user.id, event: 'step_up_failed' }, 'step-up code rejected');
+      throw new HttpError(400, 'invalid_mfa_code', 'The verification code is invalid.');
+    }
+
+    await recordStepUp(auth.sessionId);
+    req.log.info({ userId: user.id, event: 'step_up_succeeded' }, 'step-up confirmed');
+    res.status(204).end();
+  },
+);

@@ -71,3 +71,8 @@ export async function recordFailedMfaAttempt(sessionId: string): Promise<void> {
     await Session.deleteOne({ _id: session._id });
   }
 }
+
+/** Records a second factor confirmed during the session (step-up for sensitive actions). */
+export async function recordStepUp(sessionId: string): Promise<void> {
+  await Session.updateOne({ _id: sessionId }, { stepUpAt: new Date() });
+}

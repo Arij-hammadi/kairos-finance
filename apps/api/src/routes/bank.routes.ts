@@ -9,6 +9,7 @@ import type {
 import { httpBankConnector } from '../lib/bank-connector.js';
 import { HttpError } from '../lib/http-error.js';
 import { requireAuth } from '../middleware/require-auth.js';
+import { requireCalmContext } from '../middleware/require-calm-context.js';
 import { User } from '../models/user.model.js';
 import { getLinkedCustomerId, loadBankSnapshot } from '../services/bank.service.js';
 
@@ -22,7 +23,7 @@ export const bankRouter = Router();
 bankRouter.use(requireAuth);
 
 /** Simulated open-banking consent: create an unguessable customer reference at the bank. */
-bankRouter.post('/link', async (req, res) => {
+bankRouter.post('/link', requireCalmContext, async (req, res) => {
   const user = await User.findById(req.auth?.userId);
   if (!user) {
     throw new HttpError(401, 'unauthenticated', 'Authentication required.');
@@ -43,7 +44,7 @@ bankRouter.post('/link', async (req, res) => {
 });
 
 /** The user withdraws consent: Kairos forgets the bank reference. */
-bankRouter.delete('/link', async (req, res) => {
+bankRouter.delete('/link', requireCalmContext, async (req, res) => {
   await User.updateOne({ _id: req.auth?.userId }, { bankCustomerId: null });
   req.log.info({ userId: req.auth?.userId, event: 'bank_unlinked' }, 'bank account unlinked');
   res.status(204).end();
