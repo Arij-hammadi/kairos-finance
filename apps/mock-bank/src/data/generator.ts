@@ -96,6 +96,10 @@ export function generateCustomerData(
   );
   const openingCurrentMinor = roundMinor(profile.int(500_000, 3_000_000));
   const openingSavingsMinor = roundMinor(profile.int(1_000_000, 8_000_000));
+  // Everyday spending follows income (about 45% of the salary on average), with a personal
+  // lifestyle factor: some customers save easily, others are tight. Drawn last, so the
+  // profile values above (salary, employer, bills, balances) do not change.
+  const spendScale = (salaryMinor / 4_660_000) * (0.8 + profile.next() * 0.35);
 
   const transactions: LabelledTransaction[] = [];
   let sequence = 0;
@@ -204,7 +208,7 @@ export function generateCustomerData(
       push(
         currentId,
         atTime(day, daily, 8, 22),
-        roundMinor(daily.int(merchant.minMinor, merchant.maxMinor)),
+        roundMinor(daily.int(merchant.minMinor, merchant.maxMinor) * spendScale),
         merchant,
         'DEBIT',
         city,
@@ -216,7 +220,7 @@ export function generateCustomerData(
       push(
         currentId,
         atTime(day, daily, 9, 20),
-        daily.int(5, 30) * 10_000,
+        Math.max(1, Math.round(daily.int(5, 30) * spendScale)) * 10_000,
         { name: 'ATM', label: `RETRAIT DAB ${city}`, category: 'cash', channel: 'ATM' },
         'DEBIT',
         city,
