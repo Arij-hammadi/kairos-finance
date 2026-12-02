@@ -64,10 +64,12 @@ function localTime(timeZone: string | null): { hour: number; minute: number; lab
   templateUrl: './context-dial.html',
   styleUrl: './context-dial.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[attr.data-state]': 'state()' },
+  host: { '[attr.data-state]': 'state()', '[class.compact]': 'compact()' },
 })
 export class ContextDial {
   readonly state = input<DialState>('idle');
+  /** Small dial beside its caption (dialogs, narrow screens). */
+  readonly compact = input(false);
 
   protected readonly timeZone = getClientTimezone();
   private readonly now = signal(localTime(this.timeZone));

@@ -8,6 +8,7 @@ import {
 } from '@kairos/shared';
 import { apiErrorMessage } from '../../core/api-error';
 import { KairosApi } from '../../core/kairos-api';
+import { StepUpService } from '../../core/step-up.service';
 import { TndPipe } from '../../core/tnd.pipe';
 import { PaydayRunway } from './payday-runway';
 
@@ -43,6 +44,7 @@ const LEVEL_LABELS: Record<KairosContext['security']['level'], string> = {
 })
 export class Dashboard {
   private readonly api = inject(KairosApi);
+  private readonly stepUp = inject(StepUpService);
 
   protected readonly context = signal<KairosContext | null>(null);
   protected readonly coach = signal<CoachResponse | null>(null);
@@ -117,7 +119,8 @@ export class Dashboard {
     this.linking.set(true);
     this.actionError.set(null);
     try {
-      await this.api.linkBank();
+      // Sensitive action: in an unusual session the API asks for a code first (ADR 0026).
+      await this.stepUp.run(() => this.api.linkBank());
       await this.load();
     } catch (err) {
       this.actionError.set(apiErrorMessage(err));

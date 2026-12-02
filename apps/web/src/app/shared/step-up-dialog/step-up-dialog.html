@@ -1,0 +1,29 @@
+<dialog #dialog aria-labelledby="step-up-title" (cancel)="cancel()">
+  <div class="band">
+    <kai-context-dial state="confirm" [compact]="true" />
+  </div>
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <h2 id="step-up-title">Confirm it's you</h2>
+    <p class="lead">
+      This action moves money or changes your bank link, and this session looks different from your
+      usual ones. Enter the code from your authenticator app to continue.
+    </p>
+    @if (error(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+    <label for="step-up-code">Verification code</label>
+    <input
+      id="step-up-code"
+      class="code"
+      formControlName="code"
+      inputmode="numeric"
+      autocomplete="one-time-code"
+      maxlength="6"
+      [attr.aria-invalid]="form.controls.code.touched && form.controls.code.invalid"
+    />
+    <div class="actions">
+      <button type="submit" [disabled]="busy()">{{ busy() ? 'Checking…' : 'Confirm' }}</button>
+      <button type="button" class="link" (click)="cancel()">Cancel</button>
+    </div>
+  </form>
+</dialog>

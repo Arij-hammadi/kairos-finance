@@ -1,0 +1,48 @@
+dialog {
+  width: min(100% - 2rem, 30rem);
+  padding: 0;
+  border: none;
+  border-radius: 24px;
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--whitewash);
+}
+
+dialog::backdrop {
+  background: rgb(16 42 67 / 0.55);
+}
+
+/* The dial in its "confirm" state: the same moment as the sign-in page. */
+.band {
+  padding: 1.5rem 1.75rem 1.25rem;
+  background: var(--cobalt);
+}
+
+form {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1.5rem 1.75rem 1.75rem;
+}
+
+h2 {
+  font-size: 1.5rem;
+}
+
+.lead {
+  margin: 0 0 0.75rem;
+  color: var(--ink-soft);
+}
+
+.code {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  letter-spacing: 0.4em;
+  text-align: center;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+}

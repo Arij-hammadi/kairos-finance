@@ -126,7 +126,18 @@ figcaption {
   }
 }
 
-/* Small screens: a compact dial beside its caption, so the form stays in view. */
+/* Compact: a small dial beside its caption (dialogs, and small screens below). */
+:host(.compact) {
+  figure {
+    grid-template-columns: 8.5rem 1fr;
+    align-items: center;
+  }
+
+  .time {
+    font-size: 26px;
+  }
+}
+
 @media (max-width: 52rem) {
   figure {
     grid-template-columns: 8.5rem 1fr;
