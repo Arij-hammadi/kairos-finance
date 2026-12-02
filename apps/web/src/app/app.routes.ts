@@ -23,6 +23,11 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/dashboard/dashboard').then((m) => m.Dashboard),
         title: 'Today · Kairos',
       },
+      {
+        path: 'security',
+        loadComponent: () => import('./pages/security/security').then((m) => m.Security),
+        title: 'Security · Kairos',
+      },
     ],
   },
   { path: '**', redirectTo: '' },

@@ -1,7 +1,16 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { type BankLinkResponse, type CoachResponse, type KairosContext } from '@kairos/shared';
+import {
+  type BankLinkResponse,
+  type CoachResponse,
+  type DevicesResponse,
+  type KairosContext,
+  type LoginHistoryResponse,
+  type MfaCodeRequest,
+  type MfaSetupResponse,
+  type MfaStatusResponse,
+} from '@kairos/shared';
 
 /**
  * Typed access to the Kairos API for the pages (one method per endpoint).
@@ -31,5 +40,50 @@ export class KairosApi {
   /** Simulated open-banking consent (sensitive action: may require a step-up). */
   linkBank(): Promise<BankLinkResponse> {
     return firstValueFrom(this.http.post<BankLinkResponse>('/api/bank/link', null));
+  }
+
+  /** Whether two-factor authentication is on for this account. */
+  getMfaStatus(): Promise<MfaStatusResponse> {
+    return firstValueFrom(this.http.get<MfaStatusResponse>('/api/auth/mfa/status'));
+  }
+
+  /** Enrollment step 1: a new secret and its QR code (never cached by the API). */
+  startMfaSetup(): Promise<MfaSetupResponse> {
+    return firstValueFrom(this.http.post<MfaSetupResponse>('/api/auth/mfa/setup', null));
+  }
+
+  /** Enrollment step 2: a first valid code proves the app is set up. */
+  async enableMfa(code: string): Promise<void> {
+    const body: MfaCodeRequest = { code };
+    await firstValueFrom(this.http.post<void>('/api/auth/mfa/enable', body));
+  }
+
+  /** Turning the second factor off is itself confirmed with a code. */
+  async disableMfa(code: string): Promise<void> {
+    const body: MfaCodeRequest = { code };
+    await firstValueFrom(this.http.post<void>('/api/auth/mfa/disable', body));
+  }
+
+  /** Step-up: a fresh code allows sensitive actions for 5 minutes (ADR 0026). */
+  async stepUp(code: string): Promise<void> {
+    const body: MfaCodeRequest = { code };
+    await firstValueFrom(this.http.post<void>('/api/auth/mfa/step-up', body));
+  }
+
+  /** Recent sign-in attempts with their risk and reasons (ADR 0015). */
+  getLogins(limit = 15): Promise<LoginHistoryResponse> {
+    return firstValueFrom(
+      this.http.get<LoginHistoryResponse>('/api/security/logins', { params: { limit } }),
+    );
+  }
+
+  /** Devices trusted after a full sign-in. */
+  getDevices(): Promise<DevicesResponse> {
+    return firstValueFrom(this.http.get<DevicesResponse>('/api/security/devices'));
+  }
+
+  /** The next sign-in from that device is treated as a new device again. */
+  async forgetDevice(id: string): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(`/api/security/devices/${encodeURIComponent(id)}`));
   }
 }

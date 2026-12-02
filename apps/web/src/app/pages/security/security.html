@@ -1,0 +1,160 @@
+<h1>Security</h1>
+<p class="intro">
+  Kairos watches the context of every sign-in so it can stay out of your way when things look
+  normal. Here is what it noticed, and what you can change.
+</p>
+
+<section class="mfa" aria-labelledby="mfa-title" [attr.data-on]="mfaEnabled()">
+  <div class="mfa-head">
+    <h2 id="mfa-title">Two-step verification</h2>
+    @if (mfaEnabled() !== null) {
+      <span class="state">{{ mfaEnabled() ? 'On' : 'Off' }}</span>
+    }
+  </div>
+
+  @if (mfaEnabled()) {
+    <p>
+      When a sign-in or a money transfer looks unusual, Kairos asks for a code from your
+      authenticator app instead of blocking you.
+    </p>
+  } @else if (mfaEnabled() === false) {
+    <p>
+      Without it, Kairos can only block a sign-in that looks risky. Turn it on so you can confirm
+      it's you with a code from an app such as Google Authenticator or Microsoft Authenticator.
+    </p>
+  }
+
+  @if (mfaNotice(); as message) {
+    <p class="notice" role="status">{{ message }}</p>
+  }
+  @if (mfaError(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+
+  @switch (mfaStep()) {
+    @case ('idle') {
+      @if (mfaEnabled() === false) {
+        <button type="button" (click)="startEnrolment()" [disabled]="mfaBusy()">
+          {{ mfaBusy() ? 'Preparing…' : 'Turn on two-step verification' }}
+        </button>
+      } @else if (mfaEnabled()) {
+        <button type="button" class="secondary" (click)="startDisabling()">Turn off</button>
+      }
+    }
+    @case ('enrolling') {
+      @if (setup(); as s) {
+        <div class="enrol">
+          <img [src]="s.qrCodeDataUrl" alt="QR code to add Kairos to your authenticator app" />
+          <div>
+            <p><strong>1.</strong> Scan this code with your authenticator app.</p>
+            <details>
+              <summary>Can't scan it?</summary>
+              <p>Enter this key in the app instead:</p>
+              <code class="secret">{{ s.secret }}</code>
+            </details>
+            <p><strong>2.</strong> Enter the 6-digit code the app shows.</p>
+            <ng-container [ngTemplateOutlet]="codeEntry" />
+          </div>
+        </div>
+      }
+    }
+    @case ('disabling') {
+      <p>Enter a code from your app to turn two-step verification off.</p>
+      <ng-container [ngTemplateOutlet]="codeEntry" />
+    }
+  }
+</section>
+
+<ng-template #codeEntry>
+  <form [formGroup]="codeForm" (ngSubmit)="submitCode()" novalidate>
+    <label for="mfa-code">Verification code</label>
+    <input
+      id="mfa-code"
+      class="code"
+      formControlName="code"
+      inputmode="numeric"
+      autocomplete="one-time-code"
+      maxlength="6"
+      [attr.aria-invalid]="codeForm.controls.code.touched && codeForm.controls.code.invalid"
+    />
+    <div class="actions">
+      <button type="submit" [disabled]="mfaBusy()">
+        {{ mfaStep() === 'enrolling' ? 'Turn on' : 'Turn off' }}
+      </button>
+      <button type="button" class="link" (click)="closeStep()">Cancel</button>
+    </div>
+  </form>
+</ng-template>
+
+@if (listError(); as message) {
+  <p class="error" role="alert">{{ message }}</p>
+}
+
+<div class="columns">
+  <section aria-labelledby="logins-title">
+    <h2 id="logins-title">Recent sign-ins</h2>
+    @if (logins(); as list) {
+      <ol class="logins">
+        @for (login of list; track login.id) {
+          <li [attr.data-outcome]="login.outcome" [attr.data-level]="login.risk.level">
+            <div class="row">
+              <strong>{{ outcomeLabels[login.outcome] }}</strong>
+              <time [attr.datetime]="login.at">{{ login.at | date: 'd MMM, HH:mm' }}</time>
+            </div>
+            <p class="where">
+              {{ login.browser }} on {{ login.os }}, {{ login.city ? login.city + ', ' : ''
+              }}{{ login.country ?? 'unknown place' }}
+              @if (!login.knownDevice) {
+                <span class="tag">New device</span>
+              }
+              @if (login.demoOverride) {
+                <span class="tag">Simulated place</span>
+              }
+            </p>
+            <details>
+              <summary>Context: {{ levelLabels[login.risk.level] }}</summary>
+              @if (login.risk.reasons.length > 0) {
+                <ul>
+                  @for (reason of login.risk.reasons; track reason) {
+                    <li>{{ reason }}</li>
+                  }
+                </ul>
+              } @else {
+                <p>Nothing unusual.</p>
+              }
+              <p class="scores">{{ scores(login) }}</p>
+            </details>
+          </li>
+        } @empty {
+          <li class="empty">No sign-in recorded yet.</li>
+        }
+      </ol>
+    }
+  </section>
+
+  <section aria-labelledby="devices-title">
+    <h2 id="devices-title">Trusted devices</h2>
+    <p class="hint">
+      A device becomes trusted after a full sign-in. Forget one and its next sign-in is treated as
+      new.
+    </p>
+    @if (devices(); as list) {
+      <ul class="devices">
+        @for (device of list; track device.id) {
+          <li>
+            <div>
+              <strong>{{ device.browser }} on {{ device.os }}</strong>
+              <p class="hint">
+                Last used {{ device.lastSeenAt | date: 'd MMM, HH:mm' }}, {{ device.seenCount }}
+                {{ device.seenCount === 1 ? 'sign-in' : 'sign-ins' }}
+              </p>
+            </div>
+            <button type="button" class="link" (click)="forget(device)">Forget</button>
+          </li>
+        } @empty {
+          <li class="empty">No trusted device yet.</li>
+        }
+      </ul>
+    }
+  </section>
+</div>

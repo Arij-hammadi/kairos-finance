@@ -17,6 +17,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
         ariaCurrentWhenActive="page"
         >Today</a
       >
+      <a routerLink="/security" routerLinkActive="active" ariaCurrentWhenActive="page">Security</a>
     </nav>
     <router-outlet />
   `,
