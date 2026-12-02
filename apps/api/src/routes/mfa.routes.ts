@@ -2,7 +2,7 @@ import { Router } from 'express';
 import mongoose from 'mongoose';
 import QRCode from 'qrcode';
 import { z } from 'zod';
-import type { LoginResponse, MfaSetupResponse } from '@kairos/shared';
+import type { LoginResponse, MfaSetupResponse, MfaStatusResponse } from '@kairos/shared';
 import { env } from '../config/env.js';
 import { acquireSignals } from '../lib/context-signals.js';
 import { decryptSecret, encryptSecret } from '../lib/encryption.js';
@@ -51,6 +51,16 @@ async function consumeCounter(userId: string, counter: number): Promise<boolean>
 }
 
 export const mfaRouter = Router();
+
+/** Whether two-factor authentication is on: lets the Security page offer the right action. */
+mfaRouter.get('/status', requireAuth, async (req, res) => {
+  const user = await User.findById(req.auth?.userId);
+  if (!user) {
+    throw new HttpError(401, 'unauthenticated', 'Authentication required.');
+  }
+  const body: MfaStatusResponse = { enabled: user.mfaEnabled };
+  res.json(body);
+});
 
 /** Step 1 of enrollment: generate a secret, store it encrypted as pending, return the QR code. */
 mfaRouter.post('/setup', requireAuth, async (req, res) => {

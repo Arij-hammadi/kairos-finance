@@ -39,3 +39,8 @@ export interface MfaSetupResponse {
 export interface MfaCodeRequest {
   code: string;
 }
+
+/** Whether two-factor authentication is on for the signed-in account (Security page). */
+export interface MfaStatusResponse {
+  enabled: boolean;
+}
