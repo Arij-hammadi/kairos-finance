@@ -134,3 +134,30 @@ export interface GoalPreviewResponse {
   /** Feasibility if every recommendation is followed; null when it cannot be computed. */
   feasibilityWithCuts: GoalFeasibility | null;
 }
+
+/** Where the spending in a category stands against the limit the user accepted (Step 11f). */
+export const COMMITMENT_STATES = ['within', 'close', 'over'] as const;
+export type CommitmentState = (typeof COMMITMENT_STATES)[number];
+
+/** One accepted spending limit, followed against the user's real spending. */
+export interface CommitmentProgress {
+  category: SpendingCategory;
+  /** The strictest monthly limit accepted for this category (several goals may share it). */
+  limitMinor: number;
+  /** Spent in this category over the last `periodDays` days; null when it is unknown. */
+  spentMinor: number | null;
+  /** Null when the spending is unknown. */
+  state: CommitmentState | null;
+  /** The goals this limit was accepted for. */
+  goals: { id: string; name: string }[];
+}
+
+export interface CommitmentsResponse {
+  /** Length of the rolling period the spending is measured over, in days. */
+  periodDays: number;
+  financialStatus: FinancialStatus;
+  /** False without a bank, with the bank down, or with the AI categorizer unavailable. */
+  spendingKnown: boolean;
+  /** Limits of the goals not yet achieved, the ones that need attention first. */
+  commitments: CommitmentProgress[];
+}
