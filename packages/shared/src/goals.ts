@@ -1,4 +1,5 @@
 import type { FinancialStatus } from './context.js';
+import type { SpendingCategory } from './finance.js';
 
 /**
  * Savings goals (Step 10b): what the user saves for, and whether the plan holds.
@@ -40,6 +41,15 @@ export interface GoalPlan {
   suggestedTargetDate: string | null;
 }
 
+/**
+ * A spending limit the user accepted with a goal's plan (Step 11e): Kairos follows it in
+ * the user's own categories. Monthly amounts in millimes.
+ */
+export interface SpendingCommitment {
+  category: SpendingCategory;
+  monthlyLimitMinor: number;
+}
+
 export interface GoalView {
   id: string;
   name: string;
@@ -49,6 +59,8 @@ export interface GoalView {
   targetDate: string;
   createdAt: string;
   plan: GoalPlan;
+  /** Spending limits accepted with the plan (empty when none were needed or chosen). */
+  commitments: SpendingCommitment[];
 }
 
 export interface GoalsResponse {
@@ -73,4 +85,52 @@ export type ContributionMode = (typeof CONTRIBUTION_MODES)[number];
 
 export interface ContributionResponse extends GoalResponse {
   mode: ContributionMode;
+}
+
+/** Goal described in the planner, before it exists (same rules as a new goal). */
+export interface GoalDraft {
+  name: string;
+  targetMinor: number;
+  /** YYYY-MM-DD. */
+  targetDate: string;
+  savedMinor?: number;
+}
+
+/** A new goal, with the spending limits the user accepted from the preview. */
+export interface CreateGoalRequest extends GoalDraft {
+  commitments?: SpendingCommitment[];
+}
+
+/**
+ * One spending change Kairos proposes to fund a goal (Step 11e): based on the user's own
+ * habits in a category they can adjust, never on rent, bills or health.
+ */
+export interface SpendingCut {
+  category: SpendingCategory;
+  /** What the user usually spends in this category per month. */
+  usualMonthlyMinor: number;
+  /** The proposed monthly limit. */
+  suggestedMonthlyMinor: number;
+  /** usual - suggested: what the change frees each month. */
+  cutMinor: number;
+}
+
+/**
+ * The plan Kairos proposes for a goal before it is created: nothing is saved until the
+ * user accepts it (Step 11e). Feasibility takes the user's other goals into account.
+ */
+export interface GoalPreviewResponse {
+  plan: GoalPlan;
+  cashflow: MonthlyCashflow | null;
+  financialStatus: FinancialStatus;
+  /** Monthly savings capacity left for this goal after the earlier goals; null if unknown. */
+  availableMonthlyMinor: number | null;
+  /** Extra monthly saving needed to make the plan comfortable (0 when it already is). */
+  gapMinor: number;
+  /** Proposed spending changes, largest first (empty when none is needed or possible). */
+  recommendations: SpendingCut[];
+  /** Total freed per month if every recommendation is followed. */
+  freedMonthlyMinor: number;
+  /** Feasibility if every recommendation is followed; null when it cannot be computed. */
+  feasibilityWithCuts: GoalFeasibility | null;
 }
