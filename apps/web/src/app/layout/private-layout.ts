@@ -11,7 +11,7 @@ interface NavLink {
 interface NavSection {
   label: string;
   link: string;
-  icon: 'today' | 'target' | 'plus' | 'bank' | 'shield';
+  icon: 'today' | 'target' | 'plus' | 'bank' | 'person' | 'shield';
   /** Shortcuts to a part of the page (scrolled to with the router's anchor scrolling). */
   children: NavLink[];
 }
@@ -51,6 +51,17 @@ const GROUPS: NavGroup[] = [
         link: '/accounts',
         icon: 'bank',
         children: [{ label: 'Bank consent', fragment: 'consent' }],
+      },
+    ],
+  },
+  {
+    title: 'Account',
+    sections: [
+      {
+        label: 'Your account',
+        link: '/account',
+        icon: 'person',
+        children: [{ label: 'Change password', fragment: 'password' }],
       },
     ],
   },

@@ -4,6 +4,8 @@ import { firstValueFrom } from 'rxjs';
 import {
   type BankAccountsResponse,
   type BankLinkResponse,
+  type ChangePasswordRequest,
+  type ChangePasswordResponse,
   type CoachResponse,
   type CommitmentsResponse,
   type ContributionResponse,
@@ -96,6 +98,14 @@ export class KairosApi {
   /** Deletes a goal; the money already moved stays in the user's accounts. */
   async deleteGoal(goalId: string): Promise<void> {
     await firstValueFrom(this.http.delete<void>(`/api/goals/${encodeURIComponent(goalId)}`));
+  }
+
+  /**
+   * Change of password (sensitive: may need a step-up). The API signs out every other
+   * session and gives this browser a new session cookie.
+   */
+  changePassword(request: ChangePasswordRequest): Promise<ChangePasswordResponse> {
+    return firstValueFrom(this.http.post<ChangePasswordResponse>('/api/auth/password', request));
   }
 
   /** Whether two-factor authentication is on for this account. */

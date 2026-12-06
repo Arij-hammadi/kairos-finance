@@ -1,0 +1,79 @@
+<h1>Your account</h1>
+
+<dl class="facts">
+  <div>
+    <dt>Signed in as</dt>
+    <dd>{{ user()?.email }}</dd>
+  </div>
+  <div>
+    <dt>Two-step verification</dt>
+    <dd>
+      @if (mfaEnabled() !== null) {
+        <span>{{ mfaEnabled() ? 'On' : 'Off' }}</span>
+      }
+      <a routerLink="/security" fragment="two-step">Manage</a>
+    </dd>
+  </div>
+</dl>
+
+<section id="password" class="card" aria-labelledby="password-title">
+  <h2 id="password-title">Change your password</h2>
+  <p class="quiet">
+    Once the new password is saved, your other devices are signed out. If this session looks
+    unusual, Kairos first asks for a code from your authenticator app.
+  </p>
+
+  @if (notice(); as message) {
+    <p class="notice" role="status">{{ message }}</p>
+  }
+  @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="change()" novalidate>
+    <!-- Tells password managers which account the new password belongs to. -->
+    <input type="email" autocomplete="username" [value]="user()?.email ?? ''" readonly hidden />
+
+    <label for="current-password">Current password</label>
+    <input
+      id="current-password"
+      type="password"
+      formControlName="current"
+      autocomplete="current-password"
+      [attr.aria-invalid]="submitted() && form.controls.current.invalid"
+    />
+
+    <label for="new-password">New password</label>
+    <input
+      id="new-password"
+      type="password"
+      formControlName="next"
+      autocomplete="new-password"
+      [attr.maxlength]="maxLength"
+      aria-describedby="new-password-hint"
+      [attr.aria-invalid]="submitted() && form.controls.next.invalid"
+    />
+    <p id="new-password-hint" class="hint">
+      At least {{ minLength }} characters. A few unrelated words make a strong password.
+    </p>
+    @if (submitted() && form.controls.next.invalid) {
+      <p class="field-error">The new password needs at least {{ minLength }} characters.</p>
+    }
+
+    <label for="confirm-password">New password, again</label>
+    <input
+      id="confirm-password"
+      type="password"
+      formControlName="confirm"
+      autocomplete="new-password"
+      [attr.aria-invalid]="submitted() && (form.controls.confirm.invalid || mismatch())"
+    />
+    @if (submitted() && mismatch()) {
+      <p class="field-error">The two new passwords are not the same.</p>
+    }
+
+    <button type="submit" [disabled]="busy()">
+      {{ busy() ? 'Saving…' : 'Change password' }}
+    </button>
+  </form>
+</section>

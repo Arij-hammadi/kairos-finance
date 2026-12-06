@@ -39,6 +39,11 @@ export const routes: Routes = [
         title: 'Accounts · Kairos',
       },
       {
+        path: 'account',
+        loadComponent: () => import('./pages/account/account').then((m) => m.Account),
+        title: 'Your account · Kairos',
+      },
+      {
         path: 'security',
         loadComponent: () => import('./pages/security/security').then((m) => m.Security),
         title: 'Security · Kairos',
