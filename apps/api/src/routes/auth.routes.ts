@@ -2,18 +2,22 @@ import { Router, type Request } from 'express';
 import { z } from 'zod';
 import {
   type AuthResponse,
+  type ChangePasswordResponse,
   type LoginResponse,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
+  type SecurityLevel,
 } from '@kairos/shared';
 import { env } from '../config/env.js';
 import { acquireSignals } from '../lib/context-signals.js';
 import { HttpError } from '../lib/http-error.js';
 import { hashPassword, verifyPassword } from '../lib/password.js';
 import { clearSessionCookie, readSessionToken, setSessionCookie } from '../lib/session-cookie.js';
-import { loginRateLimiter } from '../middleware/rate-limit.js';
+import { loginRateLimiter, passwordChangeRateLimiter } from '../middleware/rate-limit.js';
 import { requireAuth } from '../middleware/require-auth.js';
+import { requireCalmContext } from '../middleware/require-calm-context.js';
 import { validateBody } from '../middleware/validate.js';
+import { Session } from '../models/session.model.js';
 import { User } from '../models/user.model.js';
 import { decideLogin } from '../services/adaptation.service.js';
 import {
@@ -40,6 +44,19 @@ const loginSchema = z.object({
 
 type RegisterInput = z.infer<typeof registerSchema>;
 type LoginInput = z.infer<typeof loginSchema>;
+
+/** The new password follows the registration policy and must differ from the current one. */
+const changePasswordSchema = z
+  .strictObject({
+    currentPassword: z.string().min(1).max(PASSWORD_MAX_LENGTH),
+    newPassword: z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH),
+  })
+  .refine((input) => input.newPassword !== input.currentPassword, {
+    message: 'must be different from the current password',
+    path: ['newPassword'],
+  });
+
+type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 
 /** MongoDB duplicate key error (unique index violation). */
 function isDuplicateKeyError(err: unknown): boolean {
@@ -157,6 +174,66 @@ authRouter.post('/logout', async (req, res) => {
   clearSessionCookie(res);
   res.status(204).end();
 });
+
+/**
+ * Change of password (Step 11g). Sensitive: in an unusual session a code is asked first
+ * (requireCalmContext, ADR 0026), and the current password is checked again. Then every
+ * session of the account ends, this one included, and this browser gets a new session:
+ * whoever knew the old password or copied an old cookie loses access at once.
+ * The rate limiter comes after requireCalmContext, so a step-up request is not counted.
+ */
+authRouter.post(
+  '/password',
+  requireAuth,
+  requireCalmContext,
+  passwordChangeRateLimiter,
+  validateBody(changePasswordSchema),
+  async (req, res) => {
+    const auth = req.auth;
+    if (!auth) throw new HttpError(401, 'unauthenticated', 'Authentication required.');
+    const { currentPassword, newPassword } = req.body as ChangePasswordInput;
+
+    const [user, current] = await Promise.all([
+      User.findById(auth.userId).select('+passwordHash'),
+      Session.findById(auth.sessionId).lean(),
+    ]);
+    if (!user || !current) throw new HttpError(401, 'unauthenticated', 'Authentication required.');
+    if (!(await verifyPassword(user.passwordHash ?? null, currentPassword))) {
+      req.log.warn({ userId: auth.userId, event: 'password_change_failed' }, 'wrong password');
+      // Not 401: the session is still valid, only the password typed is wrong.
+      throw new HttpError(400, 'wrong_password', 'Your current password is not correct.');
+    }
+
+    await User.updateOne({ _id: user._id }, { passwordHash: await hashPassword(newPassword) });
+
+    // A new session after a change of credentials (OWASP): every old cookie stops working.
+    const { deletedCount } = await Session.deleteMany({ userId: user._id });
+    const remainingHours = Math.max(0.1, (current.expiresAt.getTime() - Date.now()) / 3_600_000);
+    const security = current.security
+      ? {
+          riskScore: current.security.riskScore,
+          riskLevel: current.security.riskLevel as SecurityLevel,
+          reasons: current.security.reasons,
+          country: current.security.country ?? null,
+          deviceIdHash: current.security.deviceIdHash ?? null,
+        }
+      : undefined;
+    const { token, expiresAt } = await createSession(user._id, {
+      security,
+      ttlHours: remainingHours,
+    });
+    setSessionCookie(res, token, expiresAt);
+
+    // Never the password, only what happened. This session is not counted as signed out.
+    const signedOutSessions = Math.max(0, deletedCount - 1);
+    req.log.info(
+      { userId: auth.userId, event: 'password_changed', signedOutSessions },
+      'password changed',
+    );
+    const body: ChangePasswordResponse = { signedOutSessions };
+    res.json(body);
+  },
+);
 
 authRouter.get('/me', requireAuth, async (req, res) => {
   const user = await User.findById(req.auth?.userId);

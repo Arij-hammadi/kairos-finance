@@ -38,6 +38,27 @@ export const loginRateLimiter = rateLimit({
 });
 
 /**
+ * Guessing protection for the current password when it is changed (Step 11g): someone using
+ * a stolen session must not be able to try passwords without limit. Only failures count.
+ */
+export const passwordChangeRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  skipSuccessfulRequests: true,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  handler: (_req, _res, next) => {
+    next(
+      new HttpError(
+        429,
+        'too_many_password_attempts',
+        'Too many failed attempts. Please try again later.',
+      ),
+    );
+  },
+});
+
+/**
  * Brute-force protection for second-factor codes, per IP. Complements the per-session
  * limit, which an attacker could otherwise reset by logging in again.
  */

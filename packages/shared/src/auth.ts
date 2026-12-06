@@ -40,6 +40,17 @@ export interface MfaCodeRequest {
   code: string;
 }
 
+/** Change of password from the account page (Step 11g). */
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
+/** How many other sessions (devices) were signed out by the change. */
+export interface ChangePasswordResponse {
+  signedOutSessions: number;
+}
+
 /** Whether two-factor authentication is on for the signed-in account (Security page). */
 export interface MfaStatusResponse {
   enabled: boolean;
