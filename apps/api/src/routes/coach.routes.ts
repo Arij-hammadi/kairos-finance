@@ -1,6 +1,11 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
-import type { CategorySpending, CoachResponse, MonthlyCashflow } from '@kairos/shared';
+import type {
+  CategorySpending,
+  CoachResponse,
+  MonthlyCashflow,
+  SpendingCategory,
+} from '@kairos/shared';
 import { acquireSignals } from '../lib/context-signals.js';
 import { HttpError } from '../lib/http-error.js';
 import { requireAuth } from '../middleware/require-auth.js';
@@ -112,6 +117,10 @@ coachRouter.get('/', async (req, res) => {
             savedMinor: doc.savedMinor,
             targetDate: toIsoDay(doc.targetDate),
             plan,
+            commitments: doc.commitments.map((item) => ({
+              category: item.category as SpendingCategory,
+              monthlyLimitMinor: item.monthlyLimitMinor,
+            })),
           },
         ]
       : [];

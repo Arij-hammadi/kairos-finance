@@ -5,7 +5,9 @@ import type {
   Nudge,
   ReceptivityContext,
   SecurityContext,
+  SpendingCommitment,
 } from '@kairos/shared';
+import { trackCommitments } from './commitment-tracking.service.js';
 
 /**
  * Savings coach and notification arbiter (Step 10d, requirements R1 and R4).
@@ -43,6 +45,8 @@ export interface CoachGoal {
   savedMinor: number;
   targetDate: string;
   plan: GoalPlan;
+  /** Spending limits the user accepted with the plan (Step 11f). */
+  commitments: SpendingCommitment[];
 }
 
 export interface CoachInputs {
@@ -62,6 +66,11 @@ export interface CoachInputs {
 function moneyFormatter(masked: boolean): (minor: number) => string {
   const format = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
   return (minor) => (masked ? '•••' : `${format.format(minor / 1000)} TND`);
+}
+
+/** A goal named as the user typed it, quoted so that titles read well whatever its case. */
+function quoted(name: string): string {
+  return `“${name}”`;
 }
 
 function capitalize(text: string): string {
@@ -135,8 +144,8 @@ export function proposeNudges(inputs: CoachInputs): { nudges: Nudge[]; amountsMa
       nudges.push({
         key: `goal:${goal.id}:achieved`,
         kind: 'celebration',
-        title: `${goal.name} is fully funded`,
-        message: `You saved ${money(goal.savedMinor)} for ${goal.name}. Well done!`,
+        title: `Your goal ${quoted(goal.name)} is fully funded`,
+        message: `You saved ${money(goal.savedMinor)} for ${quoted(goal.name)}. Well done!`,
         reason: 'A goal reached its target.',
         dismissible: true,
       });
@@ -144,7 +153,7 @@ export function proposeNudges(inputs: CoachInputs): { nudges: Nudge[]; amountsMa
       nudges.push({
         key: `goal:${goal.id}:behind`,
         kind: 'warning',
-        title: `${goal.name} is behind schedule`,
+        title: `Your goal ${quoted(goal.name)} is behind schedule`,
         message: `${money(goal.savedMinor)} saved, ${money(plan.expectedSavedMinor)} expected by now. Saving ${money(plan.requiredMonthlyMinor)} a month gets it back on track.`,
         reason: 'The savings are below the straight line from creation to target date.',
         dismissible: true,
@@ -156,7 +165,7 @@ export function proposeNudges(inputs: CoachInputs): { nudges: Nudge[]; amountsMa
       nudges.push({
         key: `goal:${goal.id}:unrealistic`,
         kind: 'tip',
-        title: `${goal.name} does not fit your budget`,
+        title: `Your goal ${quoted(goal.name)} does not fit your budget`,
         message: `Reaching it by ${goal.targetDate} needs ${money(plan.requiredMonthlyMinor)} a month. ${fix}`,
         reason: 'The monthly saving needed is above what is left of your savings capacity.',
         dismissible: true,
@@ -165,7 +174,7 @@ export function proposeNudges(inputs: CoachInputs): { nudges: Nudge[]; amountsMa
       nudges.push({
         key: `goal:${goal.id}:tight`,
         kind: 'tip',
-        title: `${goal.name} leaves no margin`,
+        title: `Your goal ${quoted(goal.name)} leaves no margin`,
         message: `It needs ${money(plan.requiredMonthlyMinor)} a month, almost all of what is left of your savings capacity. A few unplanned expenses would put it behind.`,
         reason: 'The goal uses more than 60 % of the savings capacity left for it.',
         dismissible: true,
@@ -190,11 +199,30 @@ export function proposeNudges(inputs: CoachInputs): { nudges: Nudge[]; amountsMa
     });
   }
 
+  // --- Limits the user chose with a goal and has gone over (Step 11f) ---
+  const overLimits = trackCommitments(inputs.goals, inputs.categories).filter(
+    (item) => item.state === 'over',
+  );
+  for (const item of overLimits) {
+    nudges.push({
+      key: `commitment:${item.category}`,
+      kind: 'warning',
+      title: `${capitalize(item.category)}: above the limit you chose`,
+      message: `${money(item.spentMinor ?? 0)} in the last 30 days, above the ${money(item.limitMinor)} a month you accepted for ${item.goals.map((goal) => quoted(goal.name)).join(' and ')}.`,
+      reason:
+        'You kept this limit when you planned the goal; it is compared with the last 30 days.',
+      dismissible: true,
+    });
+  }
+  const alreadyWarned = new Set<string>(overLimits.map((item) => item.category));
+
   // --- Spending categories above habits (the biggest differences first) ---
+  // A category already reported against its limit is not repeated (one message per topic).
   const drifting = (inputs.categories ?? [])
     .filter(
       (item) =>
         item.category !== null &&
+        !alreadyWarned.has(item.category) &&
         item.usualMinor !== null &&
         item.ratio !== null &&
         item.ratio >= CATEGORY_RATIO &&

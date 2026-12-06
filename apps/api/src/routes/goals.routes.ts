@@ -4,6 +4,8 @@ import { z } from 'zod';
 import type {
   BankAccount,
   BankTransaction,
+  CategorySpending,
+  CommitmentsResponse,
   ContributionResponse,
   FinancialStatus,
   GoalPreviewResponse,
@@ -25,6 +27,7 @@ import {
   loadBankSnapshot,
   moveMoneyForGoal,
 } from '../services/bank.service.js';
+import { trackCommitments } from '../services/commitment-tracking.service.js';
 import {
   COMFORTABLE_SHARE,
   computeMonthlyCashflow,
@@ -236,6 +239,51 @@ goalsRouter.use(requireAuth);
 goalsRouter.use((_req, res, next) => {
   res.setHeader('Cache-Control', 'no-store');
   next();
+});
+
+/**
+ * The spending limits the user accepted (Step 11f), each compared with what was really spent
+ * in that category over the last 30 days. Spending is only read when there is a limit.
+ */
+goalsRouter.get('/commitments', async (req, res) => {
+  const userId = req.auth?.userId ?? '';
+  const signals = acquireSignals(req);
+  const now = signals.at;
+
+  const [docs, bank] = await Promise.all([Goal.find({ userId }).lean(), loadBankData(userId, now)]);
+  const { plans } = planGoals(docs.map(toFacts), bank.cashflow, now);
+  const goals = docs.flatMap((doc) => {
+    const plan = plans.get(String(doc._id));
+    if (!plan) return [];
+    const commitments = doc.commitments.map((item) => ({
+      category: item.category as SpendingCategory,
+      monthlyLimitMinor: item.monthlyLimitMinor,
+    }));
+    return [{ id: String(doc._id), name: doc.name, plan, commitments }];
+  });
+
+  let categories: CategorySpending[] | null = null;
+  const anyLimit = goals.some((g) => g.plan.status !== 'achieved' && g.commitments.length > 0);
+  if (anyLimit && bank.snapshot) {
+    const enriched = await enrichTransactions(bank.snapshot.accounts, bank.snapshot.transactions, {
+      now,
+      days: ANALYSIS_WINDOW_DAYS,
+      timezone: signals.effectiveTimezone,
+      scoreAnomalies: false,
+    });
+    // Without the AI categorizer, the spending per category is unknown (same rule as the coach).
+    if (enriched.models.categorizer) {
+      categories = summarizeSpendingByCategory(enriched.transactions, now, SPENDING_PERIOD_DAYS);
+    }
+  }
+
+  const body: CommitmentsResponse = {
+    periodDays: SPENDING_PERIOD_DAYS,
+    financialStatus: bank.financialStatus,
+    spendingKnown: categories !== null,
+    commitments: trackCommitments(goals, categories),
+  };
+  res.json(body);
 });
 
 goalsRouter.get('/', async (req, res) => {
