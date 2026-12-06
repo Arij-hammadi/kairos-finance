@@ -19,7 +19,7 @@ export const MONTH_MS = 30.44 * DAY_MS;
 /** Months of history used for the averages (fits in the 120-day bank snapshot). */
 const OBSERVED_MONTHS = 3;
 /** At most this share of the available capacity is "comfortable"; above 1 it cannot work. */
-const COMFORTABLE_SHARE = 0.6;
+export const COMFORTABLE_SHARE = 0.6;
 /** A goal is still "on track" when at most this share of the target behind the line. */
 const ON_TRACK_TOLERANCE = 0.02;
 /** Suggestions further away than this are not realistic plans (the target should change). */
@@ -89,7 +89,10 @@ export function toIsoDay(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-function feasibilityOf(requiredMinor: number, availableMinor: number | null): GoalFeasibility {
+export function feasibilityOf(
+  requiredMinor: number,
+  availableMinor: number | null,
+): GoalFeasibility {
   if (availableMinor === null) return 'unknown';
   if (requiredMinor === 0) return 'comfortable';
   if (availableMinor <= 0 || requiredMinor > availableMinor) return 'unrealistic';
@@ -108,8 +111,14 @@ export function planGoals(
   goals: GoalFacts[],
   cashflow: MonthlyCashflow | null,
   now: Date,
-): { plans: Map<string, GoalPlan>; totalRequiredMonthlyMinor: number } {
+): {
+  plans: Map<string, GoalPlan>;
+  totalRequiredMonthlyMinor: number;
+  /** Capacity left for each goal after the goals served before it; null if unknown. */
+  availableBefore: Map<string, number | null>;
+} {
   const plans = new Map<string, GoalPlan>();
+  const availableBefore = new Map<string, number | null>();
   const capacity = cashflow && cashflow.incomeMinor > 0 ? cashflow.savingsCapacityMinor : null;
   let available = capacity;
   let totalRequired = 0;
@@ -144,6 +153,7 @@ export function planGoals(
       status = 'on_track';
     else status = 'behind';
 
+    availableBefore.set(goal.id, available);
     const feasibility = feasibilityOf(required, available);
     const suggestedTargetDate =
       feasibility === 'unrealistic' && available !== null
@@ -167,7 +177,7 @@ export function planGoals(
     }
   }
 
-  return { plans, totalRequiredMonthlyMinor: totalRequired };
+  return { plans, totalRequiredMonthlyMinor: totalRequired, availableBefore };
 }
 
 /**

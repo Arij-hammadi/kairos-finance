@@ -2,34 +2,53 @@ import { Router } from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
 import type {
+  BankAccount,
+  BankTransaction,
   ContributionResponse,
   FinancialStatus,
+  GoalPreviewResponse,
   GoalResponse,
   GoalsResponse,
   GoalView,
   MonthlyCashflow,
+  SpendingCategory,
 } from '@kairos/shared';
+import { acquireSignals } from '../lib/context-signals.js';
 import { HttpError } from '../lib/http-error.js';
 import { requireAuth } from '../middleware/require-auth.js';
 import { requireCalmContext } from '../middleware/require-calm-context.js';
 import { validateBody } from '../middleware/validate.js';
 import { Goal, MAX_CONTRIBUTIONS_KEPT } from '../models/goal.model.js';
 import {
+  ANALYSIS_WINDOW_DAYS,
   getLinkedCustomerId,
   loadBankSnapshot,
   moveMoneyForGoal,
 } from '../services/bank.service.js';
 import {
+  COMFORTABLE_SHARE,
   computeMonthlyCashflow,
+  feasibilityOf,
   planGoals,
   toIsoDay,
   type GoalFacts,
 } from '../services/goal-planning.service.js';
+import { MAX_REDUCTION, recommendCuts } from '../services/spending-advice.service.js';
+import {
+  enrichTransactions,
+  summarizeSpendingByCategory,
+} from '../services/transaction-insights.service.js';
 
 /** Resource limits (OWASP API4): bounded goals per user and bounded amounts. */
 const MAX_GOALS_PER_USER = 10;
 const MAX_AMOUNT_MINOR = 10_000_000_000; // 10 million TND
 const MAX_YEARS_AHEAD = 10;
+/** Variable spending is compared over 30-day periods (same as GET /api/finance/spending). */
+const SPENDING_PERIOD_DAYS = 30;
+const ADJUSTABLE_CATEGORIES = Object.keys(MAX_REDUCTION) as [
+  SpendingCategory,
+  ...SpendingCategory[],
+];
 
 const amountSchema = z.number().int().min(1_000).max(MAX_AMOUNT_MINOR); // at least 1 TND
 const nameSchema = z.string().trim().min(1).max(60);
@@ -37,17 +56,39 @@ const dateSchema = z.iso.date(); // YYYY-MM-DD
 
 // Strict objects: unknown fields (userId, savedMinor in a PATCH...) are rejected, never
 // silently copied into the database (mass assignment, OWASP API3).
-const createSchema = z
-  .strictObject({
-    name: nameSchema,
-    targetMinor: amountSchema,
-    targetDate: dateSchema,
-    savedMinor: z.number().int().min(0).max(MAX_AMOUNT_MINOR).default(0),
+const draftFields = {
+  name: nameSchema,
+  targetMinor: amountSchema,
+  targetDate: dateSchema,
+  savedMinor: z.number().int().min(0).max(MAX_AMOUNT_MINOR).default(0),
+};
+const savedBelowTarget = {
+  check: (goal: { savedMinor: number; targetMinor: number }) => goal.savedMinor < goal.targetMinor,
+  params: { message: 'must be lower than targetMinor', path: ['savedMinor'] },
+};
+
+/** A goal being planned: same rules as a new goal, nothing is stored. */
+const previewSchema = z
+  .strictObject(draftFields)
+  .refine(savedBelowTarget.check, savedBelowTarget.params);
+
+/** Spending limits accepted with the plan: only adjustable categories, each at most once. */
+const commitmentsSchema = z
+  .array(
+    z.strictObject({
+      category: z.enum(ADJUSTABLE_CATEGORIES),
+      monthlyLimitMinor: z.number().int().min(0).max(MAX_AMOUNT_MINOR),
+    }),
+  )
+  .max(ADJUSTABLE_CATEGORIES.length)
+  .refine((items) => new Set(items.map((item) => item.category)).size === items.length, {
+    message: 'each category at most once',
   })
-  .refine((goal) => goal.savedMinor < goal.targetMinor, {
-    message: 'must be lower than targetMinor',
-    path: ['savedMinor'],
-  });
+  .default([]);
+
+const createSchema = z
+  .strictObject({ ...draftFields, commitments: commitmentsSchema })
+  .refine(savedBelowTarget.check, savedBelowTarget.params);
 
 const updateSchema = z
   .strictObject({ name: nameSchema, targetMinor: amountSchema, targetDate: dateSchema })
@@ -64,6 +105,7 @@ const contributionSchema = z.strictObject({
     .refine((value) => value !== 0, { message: 'must not be 0' }),
 });
 
+type PreviewInput = z.infer<typeof previewSchema>;
 type CreateInput = z.infer<typeof createSchema>;
 type UpdateInput = z.infer<typeof updateSchema>;
 type ContributionInput = z.infer<typeof contributionSchema>;
@@ -101,44 +143,59 @@ function requireValidId(id: string): void {
   if (!mongoose.isValidObjectId(id)) throw goalNotFound();
 }
 
+interface BankData {
+  snapshot: { accounts: BankAccount[]; transactions: BankTransaction[] } | null;
+  cashflow: MonthlyCashflow | null;
+  financialStatus: FinancialStatus;
+}
+
 /** Bank data is optional: without it, goals still work and feasibility is "unknown". */
-async function loadCashflow(
-  userId: string,
-  now: Date,
-): Promise<{ cashflow: MonthlyCashflow | null; financialStatus: FinancialStatus }> {
+async function loadBankData(userId: string, now: Date): Promise<BankData> {
   try {
     const customerId = await getLinkedCustomerId(userId);
-    const { accounts, transactions } = await loadBankSnapshot(customerId, now);
+    const snapshot = await loadBankSnapshot(customerId, now);
     return {
-      cashflow: computeMonthlyCashflow(accounts, transactions, now),
+      snapshot,
+      cashflow: computeMonthlyCashflow(snapshot.accounts, snapshot.transactions, now),
       financialStatus: 'available',
     };
   } catch (err) {
     if (err instanceof HttpError && err.code === 'bank_not_linked') {
-      return { cashflow: null, financialStatus: 'bank_not_linked' };
+      return { snapshot: null, cashflow: null, financialStatus: 'bank_not_linked' };
     }
     if (err instanceof HttpError && err.status >= 500) {
-      return { cashflow: null, financialStatus: 'bank_unavailable' };
+      return { snapshot: null, cashflow: null, financialStatus: 'bank_unavailable' };
     }
     throw err;
   }
 }
 
-/** All the user's goals with a plan computed together (goals share the same capacity). */
-async function buildGoalsResponse(userId: string, now: Date): Promise<GoalsResponse> {
-  const [docs, { cashflow, financialStatus }] = await Promise.all([
-    Goal.find({ userId }).sort({ targetDate: 1 }).lean(),
-    loadCashflow(userId, now),
-  ]);
-
-  const facts: GoalFacts[] = docs.map((doc) => ({
+function toFacts(doc: {
+  _id: unknown;
+  targetMinor: number;
+  savedMinor: number;
+  initialSavedMinor: number;
+  targetDate: Date;
+  createdAt: Date;
+}): GoalFacts {
+  return {
     id: String(doc._id),
     targetMinor: doc.targetMinor,
     savedMinor: doc.savedMinor,
     initialSavedMinor: doc.initialSavedMinor,
     targetDate: doc.targetDate,
     createdAt: doc.createdAt,
-  }));
+  };
+}
+
+/** All the user's goals with a plan computed together (goals share the same capacity). */
+async function buildGoalsResponse(userId: string, now: Date): Promise<GoalsResponse> {
+  const [docs, { cashflow, financialStatus }] = await Promise.all([
+    Goal.find({ userId }).sort({ targetDate: 1 }).lean(),
+    loadBankData(userId, now),
+  ]);
+
+  const facts: GoalFacts[] = docs.map(toFacts);
   const { plans, totalRequiredMonthlyMinor } = planGoals(facts, cashflow, now);
 
   const goals: GoalView[] = docs.flatMap((doc) => {
@@ -153,6 +210,10 @@ async function buildGoalsResponse(userId: string, now: Date): Promise<GoalsRespo
         targetDate: toIsoDay(doc.targetDate),
         createdAt: doc.createdAt.toISOString(),
         plan,
+        commitments: doc.commitments.map((item) => ({
+          category: item.category as SpendingCategory,
+          monthlyLimitMinor: item.monthlyLimitMinor,
+        })),
       },
     ];
   });
@@ -182,6 +243,81 @@ goalsRouter.get('/', async (req, res) => {
   res.json(body);
 });
 
+/**
+ * The plan Kairos proposes for a goal, computed with the user's other goals and real
+ * cash flow, plus spending changes drawn from their own habits. Nothing is stored: the
+ * goal exists only once the user accepts the plan (POST /api/goals).
+ */
+goalsRouter.post('/preview', validateBody(previewSchema), async (req, res) => {
+  const userId = req.auth?.userId ?? '';
+  const input = req.body as PreviewInput;
+  const signals = acquireSignals(req);
+  const now = signals.at;
+  const targetDate = parseTargetDate(input.targetDate, now);
+
+  const [docs, bank] = await Promise.all([Goal.find({ userId }).lean(), loadBankData(userId, now)]);
+  const draft: GoalFacts = {
+    id: 'draft',
+    targetMinor: input.targetMinor,
+    savedMinor: input.savedMinor,
+    initialSavedMinor: input.savedMinor,
+    targetDate,
+    createdAt: now,
+  };
+  const { plans, availableBefore } = planGoals([...docs.map(toFacts), draft], bank.cashflow, now);
+  const plan = plans.get('draft');
+  if (!plan) throw new HttpError(500, 'internal_error', 'Plan could not be computed.');
+  const available = availableBefore.get('draft') ?? null;
+
+  // Extra monthly saving that would make the plan comfortable (required <= 60 % of capacity).
+  const gapMinor =
+    available === null || plan.requiredMonthlyMinor === 0
+      ? 0
+      : Math.max(0, Math.ceil(plan.requiredMonthlyMinor / COMFORTABLE_SHARE) - available);
+
+  let recommendations: GoalPreviewResponse['recommendations'] = [];
+  if (gapMinor > 0 && bank.snapshot) {
+    const enriched = await enrichTransactions(bank.snapshot.accounts, bank.snapshot.transactions, {
+      now,
+      days: ANALYSIS_WINDOW_DAYS,
+      timezone: signals.effectiveTimezone,
+      scoreAnomalies: false,
+    });
+    const categories = summarizeSpendingByCategory(
+      enriched.transactions,
+      now,
+      SPENDING_PERIOD_DAYS,
+    );
+    recommendations = recommendCuts(categories, gapMinor);
+  }
+  const freedMonthlyMinor = recommendations.reduce((sum, cut) => sum + cut.cutMinor, 0);
+
+  const body: GoalPreviewResponse = {
+    plan,
+    cashflow: bank.cashflow,
+    financialStatus: bank.financialStatus,
+    availableMonthlyMinor: available,
+    gapMinor,
+    recommendations,
+    freedMonthlyMinor,
+    feasibilityWithCuts:
+      available === null
+        ? null
+        : feasibilityOf(plan.requiredMonthlyMinor, available + freedMonthlyMinor),
+  };
+  // Amounts are personal data: the logs only keep what the plan concluded.
+  req.log.info(
+    {
+      userId,
+      event: 'goal_previewed',
+      feasibility: plan.feasibility,
+      recommendations: recommendations.map((cut) => cut.category),
+    },
+    'goal previewed',
+  );
+  res.json(body);
+});
+
 goalsRouter.post('/', validateBody(createSchema), async (req, res) => {
   const userId = req.auth?.userId ?? '';
   const input = req.body as CreateInput;
@@ -200,6 +336,7 @@ goalsRouter.post('/', validateBody(createSchema), async (req, res) => {
     savedMinor: input.savedMinor,
     initialSavedMinor: input.savedMinor,
     targetDate,
+    commitments: input.commitments,
   });
   // Amounts are personal data: the logs only keep identifiers.
   req.log.info({ userId, goalId: goal.id, event: 'goal_created' }, 'goal created');

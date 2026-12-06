@@ -14,6 +14,17 @@ const goalSchema = new Schema(
     initialSavedMinor: { type: Number, required: true, min: 0 },
     // Stored as UTC midnight of the chosen calendar day.
     targetDate: { type: Date, required: true },
+    // Spending limits the user accepted with the plan (Step 11e), at most 7 categories.
+    commitments: {
+      type: [
+        {
+          _id: false,
+          category: { type: String, required: true },
+          monthlyLimitMinor: { type: Number, required: true, min: 0 },
+        },
+      ],
+      default: [],
+    },
     // Latest contributions (positive) and withdrawals (negative), newest last.
     contributions: {
       type: [
