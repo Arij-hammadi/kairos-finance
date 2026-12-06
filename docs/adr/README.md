@@ -35,6 +35,7 @@ Format: Context, Decision, Alternatives considered, Consequences (see [ADR 0001]
 | [0028](0028-web-client-session-and-context-signals.md)            | Web client, session handling and context signals                 | Accepted | R1, R3, R5  |
 | [0029](0029-dashboard-and-privacy-screen.md)                      | Dashboard and privacy screen                                     | Accepted | R1, R2, R4  |
 | [0030](0030-security-page-and-step-up-dialog.md)                  | Security page and step-up dialog                                 | Accepted | R1, R4, R5  |
+| [0031](0031-side-menu-and-accounts-page.md)                       | Side menu and accounts page                                      | Accepted | R1, R4      |
 
 ## Adding a decision
 
