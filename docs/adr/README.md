@@ -37,6 +37,7 @@ Format: Context, Decision, Alternatives considered, Consequences (see [ADR 0001]
 | [0030](0030-security-page-and-step-up-dialog.md)                  | Security page and step-up dialog                                 | Accepted | R1, R4, R5  |
 | [0031](0031-side-menu-and-accounts-page.md)                       | Side menu and accounts page                                      | Accepted | R1, R4      |
 | [0032](0032-goal-planner-and-spending-advice.md)                  | Goal planner and spending advice                                 | Accepted | R2, R3, R4  |
+| [0033](0033-goal-tracking-and-spending-limits.md)                 | Goal tracking and spending limits                                | Accepted | R1, R2, R4  |
 
 ## Adding a decision
 
