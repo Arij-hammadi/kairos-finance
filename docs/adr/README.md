@@ -39,6 +39,7 @@ Format: Context, Decision, Alternatives considered, Consequences (see [ADR 0001]
 | [0032](0032-goal-planner-and-spending-advice.md)                  | Goal planner and spending advice                                 | Accepted | R2, R3, R4  |
 | [0033](0033-goal-tracking-and-spending-limits.md)                 | Goal tracking and spending limits                                | Accepted | R1, R2, R4  |
 | [0034](0034-coach-grouping-and-password-change.md)                | Grouped limit warnings and password change                       | Accepted | R1, R4, R5  |
+| [0035](0035-path-to-payday-on-today.md)                           | Path to payday on the Today card                                 | Accepted | R1, R2      |
 
 ## Adding a decision
 

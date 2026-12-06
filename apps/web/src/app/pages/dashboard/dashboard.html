@@ -63,7 +63,14 @@
           }
 
           @if (fin.daysToPayday !== null && fin.daysToPayday > 0) {
-            <kai-payday-runway [daysToPayday]="fin.daysToPayday" [bills]="fin.upcomingBills" />
+            <kai-payday-path
+              [daysToPayday]="fin.daysToPayday"
+              [startMinor]="fin.balanceMinor - fin.goalSavingsHeldMinor"
+              [dailyMinor]="fin.safeToSpendPerDayMinor ?? 0"
+              [reserveMinor]="fin.goalsReserveMinor"
+              [bills]="fin.upcomingBills"
+              [masked]="masked()"
+            />
           }
 
           @if (fin.upcomingBills.length > 0) {

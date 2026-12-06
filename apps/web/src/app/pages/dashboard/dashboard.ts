@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import {
@@ -11,7 +18,7 @@ import { apiErrorMessage } from '../../core/api-error';
 import { KairosApi } from '../../core/kairos-api';
 import { StepUpService } from '../../core/step-up.service';
 import { TndPipe } from '../../core/tnd.pipe';
-import { PaydayRunway } from './payday-runway';
+import { PaydayPath } from './payday-path';
 
 const KIND_LABELS: Record<NudgeKind, string> = {
   security: 'Security',
@@ -38,7 +45,7 @@ const LEVEL_LABELS: Record<KairosContext['security']['level'], string> = {
  */
 @Component({
   selector: 'kai-dashboard',
-  imports: [TndPipe, DatePipe, RouterLink, PaydayRunway],
+  imports: [TndPipe, DatePipe, RouterLink, PaydayPath],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -59,13 +66,19 @@ export class Dashboard {
   protected readonly levelLabels = LEVEL_LABELS;
   protected readonly today = new Date();
 
+  /** The daily amount as drawn: counts up when it arrives (at once with reduced motion). */
+  private readonly shownSafeMinor = signal<number | null>(null);
+  private frame = 0;
+
   /** Same rule as the coach (ADR 0025): amounts are hidden unless the session is LOW risk. */
   protected readonly masked = computed(() => this.context()?.security.level !== 'LOW');
 
   /** Safe-to-spend split for display: whole dinars large, millimes small. */
   protected readonly safeParts = computed(() => {
-    const minor = this.context()?.financial?.safeToSpendPerDayMinor;
-    if (minor === null || minor === undefined) return null;
+    // The real amount decides whether there is a figure; the counting value draws its digits.
+    const real = this.context()?.financial?.safeToSpendPerDayMinor;
+    if (real === null || real === undefined) return null;
+    const minor = this.shownSafeMinor() ?? 0;
     const sign = minor < 0 ? '-' : '';
     const abs = Math.abs(minor);
     return {
@@ -87,6 +100,7 @@ export class Dashboard {
   });
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => cancelAnimationFrame(this.frame));
     void this.load();
   }
 
@@ -98,11 +112,30 @@ export class Dashboard {
       const [context, coach] = await Promise.all([this.api.getContext(), this.api.getCoach()]);
       this.context.set(context);
       this.coach.set(coach);
+      this.countUp(context.financial?.safeToSpendPerDayMinor ?? null);
     } catch (err) {
       this.error.set(apiErrorMessage(err));
     } finally {
       this.loading.set(false);
     }
+  }
+
+  /** 0 to the amount in under a second, slowing down at the end (ease-out). */
+  private countUp(target: number | null): void {
+    cancelAnimationFrame(this.frame);
+    const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (target === null || reducedMotion) {
+      this.shownSafeMinor.set(target);
+      return;
+    }
+    const start = performance.now();
+    const duration = 900;
+    const step = (now: number): void => {
+      const progress = Math.min(1, (now - start) / duration);
+      this.shownSafeMinor.set(Math.round(target * (1 - (1 - progress) ** 3)));
+      if (progress < 1) this.frame = requestAnimationFrame(step);
+    };
+    this.frame = requestAnimationFrame(step);
   }
 
   protected async dismiss(key: string): Promise<void> {

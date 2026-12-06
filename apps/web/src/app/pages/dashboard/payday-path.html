@@ -1,0 +1,86 @@
+<div
+  class="chart"
+  role="slider"
+  tabindex="0"
+  [attr.aria-label]="summary()"
+  aria-valuemin="0"
+  [attr.aria-valuemax]="days().length - 1"
+  [attr.aria-valuenow]="active() ?? 0"
+  [attr.aria-valuetext]="valueText()"
+  (pointermove)="point($event)"
+  (pointerleave)="active.set(null)"
+  (focus)="active.set(active() ?? 0)"
+  (blur)="active.set(null)"
+  (keydown)="key($event)"
+>
+  <svg class="reveal" [attr.viewBox]="viewBox" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="payday-path-fade" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fff" stop-opacity="0.28" />
+        <stop offset="1" stop-color="#fff" stop-opacity="0" />
+      </linearGradient>
+    </defs>
+    <path class="area" [attr.d]="areaPath()" fill="url(#payday-path-fade)" />
+    <path class="line" [attr.d]="linePath()" />
+  </svg>
+
+  <!-- The floor: this pay cycle's goal savings. -->
+  <div class="floor" [style.top.%]="y(reserveMinor())" aria-hidden="true">
+    <span>
+      Kept for your goals
+      @if (!masked()) {
+        · {{ reserveMinor() | tnd }}
+      }
+    </span>
+  </div>
+
+  @for (day of billDays(); track day.index) {
+    <span
+      class="bill"
+      [style.left.%]="x(day.index)"
+      [style.top.%]="y(day.leftMinor)"
+      aria-hidden="true"
+    >
+      <span class="bill-label">{{ billNames(day) }}</span>
+    </span>
+  }
+
+  <span class="today" [style.top.%]="y(startMinor())" aria-hidden="true"></span>
+  <span
+    class="payday"
+    [style.left.%]="100"
+    [style.top.%]="y(payday().leftMinor)"
+    aria-hidden="true"
+  ></span>
+
+  @if (activeDay(); as day) {
+    <span class="scrub" [style.left.%]="x(day.index)" aria-hidden="true"></span>
+    <span
+      class="dot"
+      [style.left.%]="x(day.index)"
+      [style.top.%]="y(day.leftMinor)"
+      aria-hidden="true"
+    ></span>
+    <p
+      class="tip"
+      [class.end]="x(day.index) > 80"
+      [class.start]="x(day.index) < 20"
+      [style.left.%]="x(day.index)"
+      [style.top.%]="y(day.leftMinor)"
+      aria-hidden="true"
+    >
+      <strong>{{ day.leftMinor | tnd: masked() }} left</strong>
+      <span>
+        {{ day.index === 0 ? 'Today' : day.index === payday().index ? 'Payday' : day.label }}
+        @if (day.bills.length > 0) {
+          · {{ billNames(day) }} paid
+        }
+      </span>
+    </p>
+  }
+</div>
+
+<div class="ends" aria-hidden="true">
+  <span>Today</span>
+  <span>Payday · {{ payday().label }}</span>
+</div>
