@@ -29,6 +29,11 @@ export const routes: Routes = [
         title: 'Plan a goal · Kairos',
       },
       {
+        path: 'goals',
+        loadComponent: () => import('./pages/goals/goals').then((m) => m.Goals),
+        title: 'Your goals · Kairos',
+      },
+      {
         path: 'accounts',
         loadComponent: () => import('./pages/accounts/accounts').then((m) => m.Accounts),
         title: 'Accounts · Kairos',

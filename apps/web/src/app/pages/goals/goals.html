@@ -1,0 +1,217 @@
+<div class="page-head">
+  <h1>Your goals</h1>
+  <a class="button" routerLink="/goals/new">Plan a new goal</a>
+</div>
+
+@if (data(); as overview) {
+  @if (overview.goals.length > 0) {
+    <p class="intro">
+      Together, your goals need
+      <strong>{{ overview.totalRequiredMonthlyMinor | tnd: masked() }}</strong>
+      a month.
+      @if (overview.cashflow; as cashflow) {
+        You can usually save about {{ cashflow.savingsCapacityMinor | tnd: masked() }} a month.
+      }
+    </p>
+  }
+}
+
+@if (notice(); as message) {
+  <p class="notice" role="status">{{ message }}</p>
+}
+@if (error(); as message) {
+  <p class="error" role="alert">{{ message }}</p>
+}
+
+@if (loading()) {
+  <p class="quiet" role="status">Reading your goals…</p>
+} @else if (data() && goals().length === 0) {
+  <section class="empty">
+    <h2>No goal yet</h2>
+    <p>
+      Tell Kairos what you are saving for. It checks the goal against your real budget and suggests
+      where the money can come from.
+    </p>
+  </section>
+}
+
+<ul class="goals">
+  @for (goal of goals(); track goal.id) {
+    <li class="goal" [attr.data-status]="goal.plan.status">
+      <div class="goal-head">
+        <h2>{{ goal.name }}</h2>
+        <span class="badge">{{ statusLabels[goal.plan.status] }}</span>
+      </div>
+
+      <p class="amounts">
+        <strong>{{ goal.savedMinor | tnd: masked() }}</strong>
+        <span>of {{ goal.targetMinor | tnd: masked() }}</span>
+      </p>
+      <!-- The fill is what is saved; the mark is where the plan expects the savings today. -->
+      <div
+        class="bar"
+        role="img"
+        [attr.aria-label]="
+          'Saved ' +
+          (percent(goal.savedMinor, goal.targetMinor) | number: '1.0-0') +
+          ' %, expected by now ' +
+          (percent(goal.plan.expectedSavedMinor, goal.targetMinor) | number: '1.0-0') +
+          ' %'
+        "
+      >
+        <span class="fill" [style.width.%]="percent(goal.savedMinor, goal.targetMinor)"></span>
+        @if (goal.plan.status !== 'achieved') {
+          <span
+            class="expected"
+            [style.left.%]="percent(goal.plan.expectedSavedMinor, goal.targetMinor)"
+          ></span>
+        }
+      </div>
+
+      <dl class="facts">
+        <div>
+          <dt>Due</dt>
+          <dd>{{ goal.targetDate | date: 'd MMM y' }}</dd>
+        </div>
+        @if (goal.plan.status !== 'achieved') {
+          <div>
+            <dt>Needs each month</dt>
+            <dd>{{ goal.plan.requiredMonthlyMinor | tnd: masked() }}</dd>
+          </div>
+          <div>
+            <dt>Plan</dt>
+            <dd>{{ feasibilityLabels[goal.plan.feasibility] }}</dd>
+          </div>
+        }
+      </dl>
+
+      @if (goal.plan.suggestedTargetDate; as suggested) {
+        <p class="hint">
+          At your current pace, {{ suggested | date: 'd MMM y' }} would be a realistic date.
+        </p>
+      }
+      @if (goal.commitments.length > 0) {
+        <p class="hint">
+          You kept {{ goal.commitments.length }}
+          {{ goal.commitments.length === 1 ? 'spending limit' : 'spending limits' }} for this goal.
+          <a routerLink="/goals" fragment="limits">See how they are going</a>
+        </p>
+      }
+
+      @if (moving() === goal.id) {
+        <form class="money" (submit)="$event.preventDefault(); move(goal, amount.value, 1)">
+          <label [for]="'amount-' + goal.id">Amount (TND)</label>
+          <div class="money-row">
+            <input #amount [id]="'amount-' + goal.id" type="number" min="0.001" step="0.001" />
+            <button type="submit" [disabled]="busy()">Add</button>
+            <button
+              type="button"
+              class="secondary"
+              [disabled]="busy() || goal.savedMinor === 0"
+              (click)="move(goal, amount.value, -1)"
+            >
+              Take back
+            </button>
+          </div>
+        </form>
+      }
+
+      @if (deleting() === goal.id) {
+        <div class="confirm">
+          <p>Delete “{{ goal.name }}”? The money already saved stays in your accounts.</p>
+          <div class="actions">
+            <button type="button" class="danger" [disabled]="busy()" (click)="remove(goal)">
+              Delete
+            </button>
+            <button type="button" class="link" (click)="deleting.set(null)">Keep it</button>
+          </div>
+        </div>
+      } @else {
+        <div class="actions">
+          <button type="button" class="secondary" (click)="openMoney(goal)">
+            @if (moving() === goal.id) {
+              Close
+            } @else {
+              {{ goal.plan.status === 'achieved' ? 'Take money back' : 'Add money' }}
+            }
+          </button>
+          <button
+            type="button"
+            class="link"
+            (click)="moving.set(null); notice.set(null); deleting.set(goal.id)"
+          >
+            Delete goal
+          </button>
+        </div>
+      }
+    </li>
+  }
+</ul>
+
+<section id="limits" class="limits" aria-labelledby="limits-title">
+  <h2 id="limits-title">Spending limits you chose</h2>
+  @if (limits(); as tracking) {
+    @if (tracking.commitments.length === 0) {
+      <p class="quiet">
+        No limit yet. When you plan a goal, Kairos may suggest spending a little less in some
+        categories. The limits you keep are followed here.
+      </p>
+    } @else {
+      @if (tracking.spendingKnown) {
+        <p class="quiet">
+          Compared with what you spent in the last {{ tracking.periodDays }} days.
+        </p>
+      } @else {
+        <p class="quiet">
+          @switch (tracking.financialStatus) {
+            @case ('bank_not_linked') {
+              Connect your bank in Accounts so Kairos can compare these limits with your spending.
+            }
+            @case ('bank_unavailable') {
+              Your bank isn't answering right now. Your spending will show again as soon as it does.
+            }
+            @default {
+              Kairos can't sort your spending into categories right now. Your limits are kept.
+            }
+          }
+        </p>
+      }
+      <ul>
+        @for (item of tracking.commitments; track item.category) {
+          <li [attr.data-state]="item.state">
+            <div class="limit-head">
+              <h3>{{ categoryLabels[item.category] }}</h3>
+              @if (item.state; as state) {
+                <span class="badge">{{ limitLabels[state] }}</span>
+              }
+            </div>
+            @if (item.spentMinor !== null) {
+              <p>
+                <strong>{{ item.spentMinor | tnd: masked() }}</strong>
+                spent of {{ item.limitMinor | tnd: masked() }} a month
+              </p>
+              <div class="bar" aria-hidden="true">
+                <span
+                  class="fill"
+                  [style.width.%]="percent(item.spentMinor, item.limitMinor)"
+                ></span>
+              </div>
+            } @else {
+              <p>At most {{ item.limitMinor | tnd: masked() }} a month</p>
+            }
+            <p class="for">
+              For
+              @for (goal of item.goals; track goal.id; let last = $last) {
+                “{{ goal.name }}”{{ last ? '' : ' and ' }}
+              }
+            </p>
+          </li>
+        }
+      </ul>
+    }
+  }
+</section>
+
+@if (masked()) {
+  <p class="hint">Amounts are hidden because this session looks unusual.</p>
+}

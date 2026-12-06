@@ -5,11 +5,14 @@ import {
   type BankAccountsResponse,
   type BankLinkResponse,
   type CoachResponse,
+  type CommitmentsResponse,
+  type ContributionResponse,
   type CreateGoalRequest,
   type DevicesResponse,
   type GoalDraft,
   type GoalPreviewResponse,
   type GoalResponse,
+  type GoalsResponse,
   type KairosContext,
   type LoginHistoryResponse,
   type MfaCodeRequest,
@@ -65,6 +68,34 @@ export class KairosApi {
   /** Creates the goal once the user accepts the plan (with the limits they kept). */
   createGoal(request: CreateGoalRequest): Promise<GoalResponse> {
     return firstValueFrom(this.http.post<GoalResponse>('/api/goals', request));
+  }
+
+  /** All the user's goals, planned together (they share one savings capacity). */
+  getGoals(): Promise<GoalsResponse> {
+    return firstValueFrom(this.http.get<GoalsResponse>('/api/goals'));
+  }
+
+  /** The spending limits the user accepted, compared with the last 30 days of spending. */
+  getCommitments(): Promise<CommitmentsResponse> {
+    return firstValueFrom(this.http.get<CommitmentsResponse>('/api/goals/commitments'));
+  }
+
+  /**
+   * Money put aside for a goal (positive) or taken back (negative). Sensitive: money moves
+   * between accounts, so an unusual session must confirm with a code first (step-up).
+   */
+  contribute(goalId: string, amountMinor: number): Promise<ContributionResponse> {
+    return firstValueFrom(
+      this.http.post<ContributionResponse>(
+        `/api/goals/${encodeURIComponent(goalId)}/contributions`,
+        { amountMinor },
+      ),
+    );
+  }
+
+  /** Deletes a goal; the money already moved stays in the user's accounts. */
+  async deleteGoal(goalId: string): Promise<void> {
+    await firstValueFrom(this.http.delete<void>(`/api/goals/${encodeURIComponent(goalId)}`));
   }
 
   /** Whether two-factor authentication is on for this account. */
