@@ -1,22 +1,15 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Router, RouterLink, RouterOutlet } from '@angular/router';
-import { AuthService } from './core/auth.service';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
 import { StepUpDialog } from './shared/step-up-dialog/step-up-dialog';
 
-/** Application shell: header (brand, current user, sign out) around the routed page. */
+/**
+ * Application shell: the routed page (sign-in, or the signed-in layout with its side menu)
+ * and the single step-up dialog shared by every page.
+ */
 @Component({
   selector: 'kai-root',
-  imports: [RouterOutlet, RouterLink, StepUpDialog],
+  imports: [RouterOutlet, StepUpDialog],
   templateUrl: './app.html',
-  styleUrl: './app.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class App {
-  protected readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
-
-  protected async signOut(): Promise<void> {
-    await this.auth.logout();
-    await this.router.navigateByUrl('/login');
-  }
-}
+export class App {}

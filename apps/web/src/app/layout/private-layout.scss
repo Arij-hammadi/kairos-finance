@@ -1,0 +1,240 @@
+:host {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100dvh;
+}
+
+/* A thin bar: the brand, the menu switch and who is signed in. */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: 3.25rem;
+  padding: 0 1rem;
+  background: var(--cobalt);
+  color: var(--whitewash);
+}
+
+.toggle {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+
+  &:hover {
+    background: rgb(255 255 255 / 0.14);
+  }
+}
+
+/* Three bars drawn in CSS: no icon font, no extra request. */
+.bars,
+.bars::before,
+.bars::after {
+  display: block;
+  width: 1rem;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.bars {
+  position: relative;
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    left: 0;
+  }
+
+  &::before {
+    top: -5px;
+  }
+
+  &::after {
+    top: 5px;
+  }
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: inherit;
+  text-decoration: none;
+}
+
+.who {
+  margin-left: auto;
+  font-size: 0.85rem;
+  color: rgb(255 255 255 / 0.82);
+}
+
+.frame {
+  display: grid;
+  grid-template-columns: 0 minmax(0, 1fr);
+  transition: grid-template-columns 0.2s ease;
+
+  &.menu-open {
+    grid-template-columns: 15rem minmax(0, 1fr);
+  }
+
+  /* Narrow screens: the menu covers the page instead of pushing it. */
+  &.narrow {
+    grid-template-columns: 0 minmax(0, 1fr);
+  }
+}
+
+/*
+ * Fixed places in the grid: on a narrow screen the menu is taken out of the flow
+ * (position: fixed), and without these lines the page would slide into the menu's
+ * empty first column and be squeezed to nothing.
+ */
+nav {
+  grid-column: 1;
+  grid-row: 1;
+  position: sticky;
+  top: 3.25rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: calc(100dvh - 3.25rem);
+  overflow: hidden auto;
+  border-right: 1px solid var(--mist);
+  background: #fff;
+}
+
+.frame:not(.menu-open) nav {
+  visibility: hidden;
+}
+
+.narrow nav {
+  position: fixed;
+  left: 0;
+  z-index: 2;
+  width: 15rem;
+  transform: translateX(-100%);
+  transition: transform 0.2s ease;
+}
+
+.narrow.menu-open nav {
+  transform: none;
+  box-shadow: 0 8px 32px rgb(16 42 67 / 0.18);
+}
+
+.scrim {
+  position: fixed;
+  inset: 3.25rem 0 0;
+  z-index: 1;
+  padding: 0;
+  border-radius: 0;
+  background: rgb(16 42 67 / 0.35);
+}
+
+.groups {
+  padding: 0.75rem 0.75rem 1rem;
+}
+
+.group-title {
+  margin: 1rem 0.65rem 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink-soft);
+
+  &:first-child {
+    margin-top: 0.25rem;
+  }
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  color: var(--ink);
+  text-decoration: none;
+
+  &:hover {
+    background: var(--calm-wash);
+  }
+}
+
+/* The page you are on: tinted, bold, with the brand blue on its edge. */
+a.section.active {
+  background: var(--calm-wash);
+  color: var(--cobalt-deep);
+  font-weight: 700;
+  box-shadow: inset 3px 0 0 var(--cobalt);
+}
+
+svg {
+  flex: none;
+  width: 1.05rem;
+  height: 1.05rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.children a {
+  padding-left: 2.3rem;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+.sign-out {
+  margin: 0 0.75rem 1rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: left;
+
+  &:hover {
+    background: var(--calm-wash);
+    color: var(--ink);
+  }
+}
+
+main {
+  grid-column: 2;
+  grid-row: 1;
+  width: 100%;
+  max-width: 66rem;
+  margin: 0 auto;
+  padding: 2rem clamp(1rem, 4vw, 2.5rem) 3rem;
+}
+
+@media (max-width: 40rem) {
+  .who {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame,
+  .narrow nav {
+    transition: none;
+  }
+}

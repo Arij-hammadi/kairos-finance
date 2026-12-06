@@ -1,0 +1,75 @@
+<header class="topbar">
+  <button
+    type="button"
+    class="toggle"
+    aria-controls="side-menu"
+    [attr.aria-expanded]="menuOpen()"
+    [attr.aria-label]="menuOpen() ? 'Hide the menu' : 'Show the menu'"
+    (click)="toggleMenu()"
+  >
+    <span class="bars" aria-hidden="true"></span>
+  </button>
+  <a routerLink="/" class="wordmark">kairos</a>
+  @if (auth.user(); as user) {
+    <span class="who">{{ user.email }}</span>
+  }
+</header>
+
+<div class="frame" [class.menu-open]="menuOpen()" [class.narrow]="narrow()">
+  <nav id="side-menu" aria-label="Main" [attr.inert]="menuOpen() ? null : ''">
+    <div class="groups">
+      @for (group of groups; track group.title) {
+        <p class="group-title">{{ group.title }}</p>
+        <ul>
+          @for (section of group.sections; track section.link) {
+            <li>
+              <a
+                class="section"
+                [routerLink]="section.link"
+                routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }"
+                ariaCurrentWhenActive="page"
+              >
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  @switch (section.icon) {
+                    @case ('today') {
+                      <circle cx="10" cy="10" r="7" />
+                      <path d="M10 6v4l3 2" />
+                    }
+                    @case ('bank') {
+                      <path d="M3 8l7-4 7 4M4 8v7M8 8v7M12 8v7M16 8v7M3 16h14" />
+                    }
+                    @case ('shield') {
+                      <path d="M10 3l6 2.5v4c0 3.5-2.5 6-6 7.5-3.5-1.5-6-4-6-7.5v-4z" />
+                    }
+                  }
+                </svg>
+                {{ section.label }}
+              </a>
+              @if (section.children.length > 0) {
+                <ul class="children">
+                  @for (child of section.children; track child.fragment) {
+                    <li>
+                      <a [routerLink]="section.link" [fragment]="child.fragment">{{
+                        child.label
+                      }}</a>
+                    </li>
+                  }
+                </ul>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </div>
+    <button type="button" class="sign-out" (click)="signOut()">Sign out</button>
+  </nav>
+
+  @if (narrow() && menuOpen()) {
+    <button type="button" class="scrim" aria-label="Close the menu" (click)="toggleMenu()"></button>
+  }
+
+  <main>
+    <router-outlet />
+  </main>
+</div>

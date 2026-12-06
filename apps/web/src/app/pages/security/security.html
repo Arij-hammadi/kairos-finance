@@ -4,7 +4,7 @@
   normal. Here is what it noticed, and what you can change.
 </p>
 
-<section class="mfa" aria-labelledby="mfa-title" [attr.data-on]="mfaEnabled()">
+<section id="two-step" class="mfa" aria-labelledby="mfa-title" [attr.data-on]="mfaEnabled()">
   <div class="mfa-head">
     <h2 id="mfa-title">Two-step verification</h2>
     @if (mfaEnabled() !== null) {
@@ -91,7 +91,7 @@
 }
 
 <div class="columns">
-  <section aria-labelledby="logins-title">
+  <section id="sign-ins" aria-labelledby="logins-title">
     <h2 id="logins-title">Recent sign-ins</h2>
     @if (logins(); as list) {
       <ol class="logins">
@@ -132,7 +132,7 @@
     }
   </section>
 
-  <section aria-labelledby="devices-title">
+  <section id="devices" aria-labelledby="devices-title">
     <h2 id="devices-title">Trusted devices</h2>
     <p class="hint">
       A device becomes trusted after a full sign-in. Forget one and its next sign-in is treated as

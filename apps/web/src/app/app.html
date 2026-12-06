@@ -1,13 +1,2 @@
-@if (auth.user(); as user) {
-  <header class="topbar">
-    <a routerLink="/" class="wordmark">kairos</a>
-    <nav aria-label="Account">
-      <span class="who">{{ user.email }}</span>
-      <button type="button" class="secondary" (click)="signOut()">Sign out</button>
-    </nav>
-  </header>
-}
-<main [class.framed]="auth.user()">
-  <router-outlet />
-</main>
+<router-outlet />
 <kai-step-up-dialog />
