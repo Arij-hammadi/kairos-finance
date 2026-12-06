@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
+  type BankAccountsResponse,
   type BankLinkResponse,
   type CoachResponse,
   type DevicesResponse,
@@ -40,6 +41,16 @@ export class KairosApi {
   /** Simulated open-banking consent (sensitive action: may require a step-up). */
   linkBank(): Promise<BankLinkResponse> {
     return firstValueFrom(this.http.post<BankLinkResponse>('/api/bank/link', null));
+  }
+
+  /** Accounts the linked bank holds for this user (409 `bank_not_linked` if none). */
+  getAccounts(): Promise<BankAccountsResponse> {
+    return firstValueFrom(this.http.get<BankAccountsResponse>('/api/bank/accounts'));
+  }
+
+  /** Withdraws the consent: Kairos forgets the bank (sensitive action, may need a step-up). */
+  async unlinkBank(): Promise<void> {
+    await firstValueFrom(this.http.delete<void>('/api/bank/link'));
   }
 
   /** Whether two-factor authentication is on for this account. */

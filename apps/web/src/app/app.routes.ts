@@ -24,6 +24,11 @@ export const routes: Routes = [
         title: 'Today · Kairos',
       },
       {
+        path: 'accounts',
+        loadComponent: () => import('./pages/accounts/accounts').then((m) => m.Accounts),
+        title: 'Accounts · Kairos',
+      },
+      {
         path: 'security',
         loadComponent: () => import('./pages/security/security').then((m) => m.Security),
         title: 'Security · Kairos',

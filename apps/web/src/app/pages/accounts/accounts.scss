@@ -1,0 +1,126 @@
+h1 {
+  font-size: 1.5rem;
+}
+
+.intro {
+  max-width: 40rem;
+  margin: 0.5rem 0 2rem;
+  color: var(--ink-soft);
+}
+
+h2 {
+  font-size: 1.1rem;
+}
+
+.heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.total {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  margin: 0;
+  color: var(--ink-soft);
+
+  strong {
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* One card per account: the edge is blue for the current account, jasmine for savings. */
+.accounts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    gap: 0.2rem;
+    padding: 1.1rem 1.25rem;
+    border-radius: 14px;
+    background: #fff;
+    border: 1px solid var(--mist);
+    box-shadow: inset 4px 0 0 var(--cobalt);
+  }
+
+  li[data-type='SAVINGS'] {
+    box-shadow: inset 4px 0 0 var(--jasmine);
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.type {
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.name {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.balance {
+  margin-top: 0.75rem !important;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.iban {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+.explain {
+  max-width: 44rem;
+  margin: 1.25rem 0 0;
+  color: var(--ink-soft);
+}
+
+.quiet {
+  color: var(--ink-soft);
+}
+
+.consent {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  margin-top: 2.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--mist);
+
+  p {
+    margin: 0;
+    max-width: 44rem;
+  }
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+button.danger {
+  background: var(--alert);
+
+  &:hover {
+    background: #9f2a22;
+  }
+}

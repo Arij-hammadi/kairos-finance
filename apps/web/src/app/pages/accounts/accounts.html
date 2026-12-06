@@ -1,0 +1,92 @@
+<h1>Accounts</h1>
+<p class="intro">
+  Kairos reads your bank, it never holds your money. You choose whether it can read, and you can
+  change your mind at any time.
+</p>
+
+@if (notice(); as message) {
+  <p class="notice" role="status">{{ message }}</p>
+}
+@if (error(); as message) {
+  <p class="error" role="alert">{{ message }}</p>
+}
+
+@switch (state()) {
+  @case ('loading') {
+    <p class="quiet" role="status">Reading your accounts…</p>
+  }
+  @case ('unavailable') {
+    <p class="quiet" role="status">
+      Your bank isn't answering right now. Your accounts will show again as soon as it does.
+    </p>
+    <button type="button" class="secondary" (click)="load()">Try again</button>
+  }
+  @case ('linked') {
+    <section aria-labelledby="accounts-title">
+      <div class="heading">
+        <h2 id="accounts-title">Demo Bank</h2>
+        <p class="total">
+          <span>Total</span>
+          <strong>{{ totalMinor() | tnd: masked() }}</strong>
+        </p>
+      </div>
+      <ul class="accounts">
+        @for (account of accounts(); track account.accountId) {
+          <li [attr.data-type]="account.type">
+            <p class="type">{{ typeLabels[account.type] }}</p>
+            <p class="name">{{ account.name }}</p>
+            <p class="balance">{{ account.balanceMinor | tnd: masked() }}</p>
+            <p class="iban">{{ shortIban(account.iban) }}</p>
+          </li>
+        }
+      </ul>
+      @if (masked()) {
+        <p class="hint">Balances are hidden because this session looks unusual.</p>
+      }
+      @if (!hasSavings()) {
+        <p class="explain">
+          You have no savings account at this bank. Kairos still helps you save: the money for your
+          goals stays in your current account, set aside as an envelope, and is never counted as
+          money you can spend.
+        </p>
+      } @else {
+        <p class="explain">
+          When you add money to a goal, Kairos moves it for real from your current account to your
+          savings account.
+        </p>
+      }
+    </section>
+  }
+}
+
+<section id="consent" class="consent" aria-labelledby="consent-title">
+  <h2 id="consent-title">Your consent</h2>
+  @if (state() === 'not_linked') {
+    <p>
+      Connect your bank so Kairos can set aside your bills and goal savings and tell you what is
+      left each day. Kairos links all the accounts this bank holds for you. The bank is simulated:
+      no real data is used.
+    </p>
+    <button type="button" (click)="connect()" [disabled]="busy()">
+      {{ busy() ? 'Connecting…' : 'Connect the demo bank' }}
+    </button>
+  } @else if (state() === 'linked' || state() === 'unavailable') {
+    @if (!confirmingUnlink()) {
+      <p>Kairos can read your accounts and transactions to coach you.</p>
+      <button type="button" class="secondary" (click)="confirmingUnlink.set(true)">
+        Disconnect your bank
+      </button>
+    } @else {
+      <p>
+        Kairos will forget this bank. Your goals and what you saved stay, but Today can't show what
+        you can spend until you connect again. Connecting again starts a new simulated bank.
+      </p>
+      <div class="actions">
+        <button type="button" class="danger" (click)="disconnect()" [disabled]="busy()">
+          {{ busy() ? 'Disconnecting…' : 'Disconnect' }}
+        </button>
+        <button type="button" class="link" (click)="confirmingUnlink.set(false)">Keep it</button>
+      </div>
+    }
+  }
+</section>

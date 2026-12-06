@@ -1,5 +1,5 @@
 h1 {
-  font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+  font-size: 1.5rem;
 }
 
 .intro {
@@ -17,14 +17,14 @@ h2 {
   display: grid;
   gap: 0.75rem;
   justify-items: start;
-  padding: clamp(1.25rem, 3vw, 2rem);
-  border-radius: 24px;
-  border: 1.5px solid var(--mist);
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border-radius: 14px;
+  border: 1px solid var(--mist);
   background: #fff;
 
   &[data-on='false'] {
     border-color: var(--cobalt);
-    box-shadow: inset 6px 0 0 var(--cobalt);
+    box-shadow: inset 4px 0 0 var(--cobalt);
   }
 
   p {
