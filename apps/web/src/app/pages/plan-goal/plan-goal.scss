@@ -52,6 +52,7 @@ h2 {
 }
 
 .card {
+  box-shadow: var(--raise);
   display: grid;
   gap: 0.6rem;
   max-width: 44rem;
@@ -87,10 +88,10 @@ form.card button {
   margin-top: 0.75rem;
 }
 
-/* The plan: a white card whose edge says how realistic it is. */
+/* The plan: the tint at the top of the card says how realistic it is. */
 .plan {
   --edge: var(--cobalt);
-  box-shadow: inset 4px 0 0 var(--edge);
+  background: linear-gradient(color-mix(in srgb, var(--edge) 10%, #fff), #fff 6rem);
 
   &[data-feasibility='tight'] {
     --edge: var(--jasmine);

@@ -47,7 +47,7 @@ p {
   margin-top: 1.5rem;
 }
 
-/* One card per goal; the edge tells how the goal is doing, like the planner's plan card. */
+/* One raised card per goal; the tint at the top tells how the goal is doing. */
 .goals {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
@@ -66,7 +66,16 @@ p {
   border: 1px solid var(--mist);
   border-radius: 14px;
   background: #fff;
-  box-shadow: inset 4px 0 0 var(--edge);
+  background: linear-gradient(color-mix(in srgb, var(--edge) 9%, #fff), #fff 6rem);
+  box-shadow: var(--raise);
+  transition:
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+
+  &:hover {
+    box-shadow: var(--raise-hover);
+    transform: translateY(-2px);
+  }
 
   &[data-status='behind'] {
     --edge: var(--jasmine);
@@ -268,6 +277,15 @@ a.button {
     display: grid;
     gap: 0.5rem;
     padding: 1rem 1.2rem;
+    box-shadow: var(--raise);
+    transition:
+      box-shadow 0.2s ease,
+      transform 0.2s ease;
+
+    &:hover {
+      box-shadow: var(--raise-hover);
+      transform: translateY(-2px);
+    }
     border: 1px solid var(--mist);
     border-radius: 14px;
     background: #fff;

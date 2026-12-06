@@ -18,6 +18,14 @@
   --font-display: 'Unbounded Variable', 'Segoe UI', sans-serif;
   --font-body: 'Atkinson Hyperlegible Next Variable', 'Segoe UI', sans-serif;
 
+  /* Raised cards: a white top highlight and a soft blue-tinted shadow, like paper on a table. */
+  --raise:
+    inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 2px rgb(16 42 67 / 0.06),
+    0 6px 16px -4px rgb(19 62 124 / 0.12), 0 18px 32px -16px rgb(19 62 124 / 0.18);
+  --raise-hover:
+    inset 0 1px 0 rgb(255 255 255 / 0.9), 0 2px 4px rgb(16 42 67 / 0.07),
+    0 10px 24px -6px rgb(19 62 124 / 0.16), 0 26px 44px -18px rgb(19 62 124 / 0.24);
+
   color-scheme: light;
 }
 

@@ -122,9 +122,17 @@ h2 {
 .nudge {
   --edge: var(--cobalt);
   padding: 1.1rem 1.25rem;
-  border-left: 4px solid var(--edge);
-  border-radius: 4px 16px 16px 4px;
-  background: #fff;
+  box-shadow: var(--raise);
+  transition:
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+
+  &:hover {
+    box-shadow: var(--raise-hover);
+    transform: translateY(-2px);
+  }
+  border-radius: 16px;
+  background: linear-gradient(color-mix(in srgb, var(--edge) 7%, #fff), #fff 5rem);
 
   &[data-kind='security'] {
     --edge: var(--alert);

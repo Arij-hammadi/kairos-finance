@@ -1,3 +1,10 @@
+/* A single, centred column: the page has one job. */
+:host {
+  display: block;
+  max-width: 34rem;
+  margin: 1rem auto 0;
+}
+
 h1 {
   font-size: 1.5rem;
 }
@@ -41,7 +48,7 @@ h2 {
 .card {
   display: grid;
   gap: 0.75rem;
-  max-width: 32rem;
+  box-shadow: var(--raise);
   padding: 1.25rem 1.5rem;
   border: 1px solid var(--mist);
   border-radius: 14px;

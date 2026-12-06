@@ -18,13 +18,14 @@ h2 {
   gap: 0.75rem;
   justify-items: start;
   padding: clamp(1rem, 3vw, 1.5rem);
+  box-shadow: var(--raise);
   border-radius: 14px;
   border: 1px solid var(--mist);
   background: #fff;
 
   &[data-on='false'] {
     border-color: var(--cobalt);
-    box-shadow: inset 4px 0 0 var(--cobalt);
+    background: linear-gradient(color-mix(in srgb, var(--cobalt) 8%, #fff), #fff 6rem);
   }
 
   p {
