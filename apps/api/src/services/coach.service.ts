@@ -3,6 +3,7 @@ import type {
   FinancialContext,
   GoalPlan,
   Nudge,
+  NudgeLink,
   ReceptivityContext,
   SecurityContext,
   SpendingCommitment,
@@ -71,6 +72,12 @@ function moneyFormatter(masked: boolean): (minor: number) => string {
 /** A goal named as the user typed it, quoted so that titles read well whatever its case. */
 function quoted(name: string): string {
   return `“${name}”`;
+}
+
+/** "a", "a and b", "a, b and c". */
+function listOf(items: string[]): string {
+  if (items.length <= 1) return items.join('');
+  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 }
 
 function capitalize(text: string): string {
@@ -203,7 +210,28 @@ export function proposeNudges(inputs: CoachInputs): { nudges: Nudge[]; amountsMa
   const overLimits = trackCommitments(inputs.goals, inputs.categories).filter(
     (item) => item.state === 'over',
   );
-  for (const item of overLimits) {
+  const limitsLink: NudgeLink = {
+    label: 'See your spending limits',
+    path: '/goals',
+    fragment: 'limits',
+  };
+  // Several limits passed: one message instead of one per category (non-intrusive, R1).
+  if (overLimits.length > 1) {
+    const goalNames = [...new Set(overLimits.flatMap((item) => item.goals.map((g) => g.name)))];
+    nudges.push({
+      key: `commitment:several-${overLimits.length}`,
+      kind: 'warning',
+      title: `${overLimits.length} limits you chose are passed`,
+      message: `${capitalize(listOf(overLimits.map((item) => item.category)))} are above the monthly limits you accepted for ${listOf(goalNames.map(quoted))}.`,
+      reason:
+        'You kept these limits when you planned your goals; each is compared with the last 30 days.',
+      dismissible: true,
+      link: limitsLink,
+    });
+  }
+  // Exactly one limit passed: the detailed message.
+  const singleLimit = overLimits.length === 1 ? overLimits : [];
+  for (const item of singleLimit) {
     nudges.push({
       key: `commitment:${item.category}`,
       kind: 'warning',
@@ -211,6 +239,7 @@ export function proposeNudges(inputs: CoachInputs): { nudges: Nudge[]; amountsMa
       message: `${money(item.spentMinor ?? 0)} in the last 30 days, above the ${money(item.limitMinor)} a month you accepted for ${item.goals.map((goal) => quoted(goal.name)).join(' and ')}.`,
       reason:
         'You kept this limit when you planned the goal; it is compared with the last 30 days.',
+      link: limitsLink,
       dismissible: true,
     });
   }

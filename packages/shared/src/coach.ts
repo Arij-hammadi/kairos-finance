@@ -9,6 +9,13 @@ import type { ReceptivityContext } from './context.js';
 export const NUDGE_KINDS = ['security', 'warning', 'tip', 'celebration'] as const;
 export type NudgeKind = (typeof NUDGE_KINDS)[number];
 
+/** A page the message points to, for the details (an internal route, never an external URL). */
+export interface NudgeLink {
+  label: string;
+  path: string;
+  fragment?: string;
+}
+
 export interface Nudge {
   /** Stable identifier: the same situation keeps the same key (used for dismissals). */
   key: string;
@@ -19,6 +26,8 @@ export interface Nudge {
   reason: string;
   /** Security alerts cannot be dismissed. */
   dismissible: boolean;
+  /** Where to see the details, when there is a page for them. */
+  link?: NudgeLink;
 }
 
 export interface CoachResponse {

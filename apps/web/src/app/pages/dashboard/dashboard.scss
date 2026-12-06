@@ -154,6 +154,14 @@ h2 {
   color: var(--edge);
 }
 
+/* A link to the page with the details, before "Not now". */
+.nudge-link {
+  display: inline-block;
+  margin: 0.6rem 1.25rem 0 0;
+  color: var(--cobalt);
+  font-weight: 600;
+}
+
 /* Jasmine is too light for text on white: the edge carries the colour, the label stays dark. */
 [data-kind='celebration'] .kind {
   color: var(--ink);

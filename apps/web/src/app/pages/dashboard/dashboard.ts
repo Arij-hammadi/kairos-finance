@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import {
   type CoachResponse,
   type KairosContext,
@@ -37,7 +38,7 @@ const LEVEL_LABELS: Record<KairosContext['security']['level'], string> = {
  */
 @Component({
   selector: 'kai-dashboard',
-  imports: [TndPipe, DatePipe, PaydayRunway],
+  imports: [TndPipe, DatePipe, RouterLink, PaydayRunway],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

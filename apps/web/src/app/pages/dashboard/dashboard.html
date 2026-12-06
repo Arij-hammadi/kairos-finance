@@ -92,6 +92,11 @@
                     <summary>Why am I seeing this?</summary>
                     <p>{{ nudge.reason }}</p>
                   </details>
+                  @if (nudge.link; as link) {
+                    <a class="nudge-link" [routerLink]="link.path" [fragment]="link.fragment">{{
+                      link.label
+                    }}</a>
+                  }
                   @if (nudge.dismissible) {
                     <button type="button" class="link" (click)="dismiss(nudge.key)">Not now</button>
                   }
