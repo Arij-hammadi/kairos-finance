@@ -5,7 +5,11 @@ import {
   type BankAccountsResponse,
   type BankLinkResponse,
   type CoachResponse,
+  type CreateGoalRequest,
   type DevicesResponse,
+  type GoalDraft,
+  type GoalPreviewResponse,
+  type GoalResponse,
   type KairosContext,
   type LoginHistoryResponse,
   type MfaCodeRequest,
@@ -51,6 +55,16 @@ export class KairosApi {
   /** Withdraws the consent: Kairos forgets the bank (sensitive action, may need a step-up). */
   async unlinkBank(): Promise<void> {
     await firstValueFrom(this.http.delete<void>('/api/bank/link'));
+  }
+
+  /** The plan Kairos proposes for a goal, with spending advice; nothing is saved. */
+  previewGoal(draft: GoalDraft): Promise<GoalPreviewResponse> {
+    return firstValueFrom(this.http.post<GoalPreviewResponse>('/api/goals/preview', draft));
+  }
+
+  /** Creates the goal once the user accepts the plan (with the limits they kept). */
+  createGoal(request: CreateGoalRequest): Promise<GoalResponse> {
+    return firstValueFrom(this.http.post<GoalResponse>('/api/goals', request));
   }
 
   /** Whether two-factor authentication is on for this account. */

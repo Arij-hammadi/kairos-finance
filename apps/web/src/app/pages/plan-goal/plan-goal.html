@@ -1,0 +1,165 @@
+<h1>Plan a new goal</h1>
+<p class="intro">
+  Tell Kairos what you want to save for. It checks the goal against your real budget and your other
+  goals, and suggests changes from your own spending. Nothing is saved until you accept.
+</p>
+
+<ol class="steps" aria-label="Progress">
+  <li [class.current]="step() === 'describe'">Describe</li>
+  <li [class.current]="step() === 'review'">Review the plan</li>
+  <li [class.current]="step() === 'done'">Start</li>
+</ol>
+
+@if (error(); as message) {
+  <p class="error" role="alert">{{ message }}</p>
+}
+
+@switch (step()) {
+  @case ('describe') {
+    <form class="card" [formGroup]="form" (ngSubmit)="review()" novalidate>
+      <label for="goal-name">What are you saving for?</label>
+      <input id="goal-name" formControlName="name" maxlength="60" placeholder="A new laptop" />
+
+      <div class="row">
+        <div class="field">
+          <label for="goal-target">Amount (TND)</label>
+          <input id="goal-target" type="number" formControlName="target" min="1" step="0.001" />
+        </div>
+        <div class="field">
+          <label for="goal-date">By</label>
+          <input id="goal-date" type="date" formControlName="targetDate" [min]="minDate" />
+        </div>
+      </div>
+
+      <label for="goal-saved">Already saved for it (TND)</label>
+      <input id="goal-saved" type="number" formControlName="saved" min="0" step="0.001" />
+
+      @if (form.touched && form.invalid) {
+        <p class="field-error">Give the goal a name, an amount of at least 1 TND and a date.</p>
+      }
+      <button type="submit" [disabled]="busy()">
+        {{ busy() ? 'Working out your plan…' : 'See my plan' }}
+      </button>
+    </form>
+  }
+
+  @case ('review') {
+    @if (preview(); as p) {
+      <section
+        class="card plan"
+        aria-labelledby="plan-title"
+        [attr.data-feasibility]="p.plan.feasibility"
+      >
+        <div class="plan-head">
+          <h2 id="plan-title">{{ draft()?.name }}</h2>
+          <span class="badge">{{ feasibilityLabels[p.plan.feasibility] }}</span>
+        </div>
+        <p class="figure">{{ p.plan.requiredMonthlyMinor | tnd }} <span>a month</span></p>
+        <p>
+          To reach {{ draft()?.targetMinor | tnd }} by {{ draft()?.targetDate | date: 'd MMMM y' }},
+          about {{ p.plan.monthsLeft }} {{ p.plan.monthsLeft === 1 ? 'month' : 'months' }} from now.
+        </p>
+        @if (p.availableMonthlyMinor !== null) {
+          <p class="hint">
+            After your bills, your usual spending and your other goals, you can usually set aside
+            {{ p.availableMonthlyMinor | tnd }} a month.
+          </p>
+        } @else {
+          <p class="hint">
+            Kairos can't check this plan against your budget yet.
+            <a routerLink="/accounts" fragment="consent">Connect your bank</a> so it can.
+          </p>
+        }
+
+        @if (p.plan.feasibility === 'unrealistic' && p.plan.suggestedTargetDate; as date) {
+          <div class="suggestion">
+            <p>
+              At the pace you can afford, this goal fits by
+              <strong>{{ date | date: 'd MMMM y' }}</strong>.
+            </p>
+            <button
+              type="button"
+              class="secondary"
+              (click)="useSuggestedDate(date)"
+              [disabled]="busy()"
+            >
+              Use this date
+            </button>
+          </div>
+        }
+      </section>
+
+      @if (p.recommendations.length > 0) {
+        <section class="card advice" aria-labelledby="advice-title">
+          <h2 id="advice-title">To make room for it</h2>
+          <p class="hint">
+            Based on your spending over the last months. Untick what you would rather keep.
+          </p>
+          <ul>
+            @for (cut of p.recommendations; track cut.category) {
+              <li>
+                <input
+                  type="checkbox"
+                  [id]="'cut-' + cut.category"
+                  [checked]="kept().has(cut.category)"
+                  (change)="toggle(cut.category, $any($event.target).checked)"
+                />
+                <label [for]="'cut-' + cut.category">
+                  <span class="cat">{{ categoryLabels[cut.category] }}</span>
+                  <span class="change">
+                    {{ cut.usualMonthlyMinor | tnd }} → {{ cut.suggestedMonthlyMinor | tnd }} a
+                    month
+                  </span>
+                </label>
+                <span class="freed">−{{ cut.cutMinor | tnd }}</span>
+              </li>
+            }
+          </ul>
+          <p class="result" role="status">
+            @switch (outcome()) {
+              @case ('comfortable') {
+                These changes free {{ keptFreedMinor() | tnd }} a month: the plan becomes
+                comfortable.
+              }
+              @case ('helps') {
+                These changes free {{ keptFreedMinor() | tnd }} a month. They help, but the plan
+                stays tighter than Kairos would like.
+              }
+              @default {
+                Without these changes, the plan stays as it is.
+              }
+            }
+          </p>
+        </section>
+      } @else if (p.gapMinor > 0 && p.financialStatus === 'available') {
+        <p class="hint">
+          Kairos found no spending it could reasonably reduce for this goal. A later date or a
+          smaller amount would make it easier.
+        </p>
+      }
+
+      <div class="actions">
+        <button type="button" (click)="accept()" [disabled]="busy()">
+          {{ busy() ? 'Starting…' : 'Start this plan' }}
+        </button>
+        <button type="button" class="secondary" (click)="edit()" [disabled]="busy()">
+          Change the goal
+        </button>
+      </div>
+    }
+  }
+
+  @case ('done') {
+    <section class="card done" role="status">
+      <h2>Your plan for {{ draft()?.name }} has started</h2>
+      <p>
+        Kairos now sets this saving aside in what you can spend each day, and follows the limits you
+        kept. It will only speak up when something needs your attention.
+      </p>
+      <div class="actions">
+        <a class="button" routerLink="/">Back to Today</a>
+        <button type="button" class="secondary" (click)="restart()">Plan another goal</button>
+      </div>
+    </section>
+  }
+}

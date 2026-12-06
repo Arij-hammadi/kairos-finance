@@ -11,7 +11,7 @@ interface NavLink {
 interface NavSection {
   label: string;
   link: string;
-  icon: 'today' | 'bank' | 'shield';
+  icon: 'today' | 'target' | 'bank' | 'shield';
   /** Shortcuts to a part of the page (scrolled to with the router's anchor scrolling). */
   children: NavLink[];
 }
@@ -30,6 +30,10 @@ const GROUPS: NavGroup[] = [
   {
     title: 'Overview',
     sections: [{ label: 'Today', link: '/', icon: 'today', children: [] }],
+  },
+  {
+    title: 'Goals',
+    sections: [{ label: 'Plan a new goal', link: '/goals/new', icon: 'target', children: [] }],
   },
   {
     title: 'Money',
