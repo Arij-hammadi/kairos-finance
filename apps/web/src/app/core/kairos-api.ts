@@ -16,6 +16,8 @@ import {
   type GoalPreviewResponse,
   type GoalResponse,
   type GoalsResponse,
+  type IncomeResponse,
+  type IncomeSettings,
   type KairosContext,
   type LoginHistoryResponse,
   type MfaCodeRequest,
@@ -61,6 +63,16 @@ export class KairosApi {
   /** Withdraws the consent: Kairos forgets the bank (sensitive action, may need a step-up). */
   async unlinkBank(): Promise<void> {
     await firstValueFrom(this.http.delete<void>('/api/bank/link'));
+  }
+
+  /** Detected income and payday, and the user's corrections (Step 12b). */
+  getIncome(): Promise<IncomeResponse> {
+    return firstValueFrom(this.http.get<IncomeResponse>('/api/finance/income'));
+  }
+
+  /** Saves the income corrections (null = use the detected value); may need a step-up. */
+  async setIncome(settings: IncomeSettings): Promise<void> {
+    await firstValueFrom(this.http.put<void>('/api/finance/income', settings));
   }
 
   /** The plan Kairos proposes for a goal, with spending advice; nothing is saved. */

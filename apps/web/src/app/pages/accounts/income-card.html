@@ -1,0 +1,98 @@
+<section id="income" class="income" aria-labelledby="income-title">
+  <h2 id="income-title">Your income</h2>
+  <p class="quiet">
+    Kairos builds your goal plans and your daily amount on these two figures. It finds them in your
+    bank data; you can correct them.
+  </p>
+
+  @if (notice(); as message) {
+    <p class="notice" role="status">{{ message }}</p>
+  }
+  @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+
+  @if (data(); as income) {
+    <dl class="figures">
+      <div>
+        <dt>Monthly income</dt>
+        <dd>
+          @if (income.manual.monthlyIncomeMinor !== null) {
+            <strong>{{ income.manual.monthlyIncomeMinor | tnd: masked() }}</strong>
+            <span class="source">set by you</span>
+          } @else if (income.detected.monthlyIncomeMinor !== null) {
+            <strong>{{ income.detected.monthlyIncomeMinor | tnd: masked() }}</strong>
+            <span class="source">
+              average of the last {{ income.detected.monthsObserved }} months
+            </span>
+          } @else {
+            <span class="missing">Not found yet</span>
+          }
+        </dd>
+      </div>
+      <div>
+        <dt>Payday</dt>
+        <dd>
+          @if (income.manual.payday !== null) {
+            <strong>the {{ dayOfMonth(income.manual.payday) }} of each month</strong>
+            <span class="source">set by you</span>
+          } @else if (income.detected.payday !== null) {
+            <strong>the {{ dayOfMonth(income.detected.payday) }} of each month</strong>
+            <span class="source">regular income found in your bank</span>
+          } @else {
+            <span class="missing">Not found yet</span>
+          }
+        </dd>
+      </div>
+    </dl>
+
+    @if (income.detected.payday === null && income.manual.payday === null) {
+      <p class="hint">
+        Without a regular payday, Kairos can't spread your money over the days. If your income is
+        irregular (freelance work, several clients), enter the day you usually plan from.
+      </p>
+    }
+
+    @if (editing()) {
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <label for="income-amount">Monthly income (TND)</label>
+        <input
+          id="income-amount"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          formControlName="income"
+          aria-describedby="income-amount-hint"
+        />
+        <p id="income-amount-hint" class="hint">Leave empty to use what Kairos finds.</p>
+
+        <label for="income-payday">Payday (day of the month)</label>
+        <input
+          id="income-payday"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          formControlName="payday"
+          aria-describedby="income-payday-hint"
+        />
+        <p id="income-payday-hint" class="hint">1 to 31. Leave empty to use what Kairos finds.</p>
+
+        <div class="actions">
+          <button type="submit" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Save' }}</button>
+          <button type="button" class="link" (click)="editing.set(false)">Cancel</button>
+        </div>
+      </form>
+    } @else {
+      <div class="actions">
+        <button type="button" class="secondary" (click)="edit()">Correct these figures</button>
+        @if (income.manual.monthlyIncomeMinor !== null || income.manual.payday !== null) {
+          <button type="button" class="link" [disabled]="busy()" (click)="useDetected()">
+            Use what Kairos detects
+          </button>
+        }
+      </div>
+    }
+  } @else if (!error()) {
+    <p class="quiet" role="status">Reading your income…</p>
+  }
+</section>

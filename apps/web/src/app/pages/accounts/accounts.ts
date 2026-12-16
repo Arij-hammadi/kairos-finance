@@ -4,6 +4,7 @@ import { apiErrorCode, apiErrorMessage } from '../../core/api-error';
 import { KairosApi } from '../../core/kairos-api';
 import { StepUpService } from '../../core/step-up.service';
 import { TndPipe } from '../../core/tnd.pipe';
+import { IncomeCard } from './income-card';
 
 type BankState = 'loading' | 'not_linked' | 'linked' | 'unavailable';
 
@@ -19,7 +20,7 @@ const TYPE_LABELS: Record<BankAccount['type'], string> = {
  */
 @Component({
   selector: 'kai-accounts',
-  imports: [TndPipe],
+  imports: [TndPipe, IncomeCard],
   templateUrl: './accounts.html',
   styleUrl: './accounts.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

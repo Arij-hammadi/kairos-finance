@@ -1,0 +1,84 @@
+/* A raised card like the others, placed between the accounts and the consent. */
+.income {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 2.5rem;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--mist);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--raise);
+
+  h2 {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.quiet {
+  color: var(--ink-soft);
+  max-width: 44rem;
+}
+
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 3rem;
+  margin: 0.25rem 0;
+
+  div {
+    display: grid;
+    gap: 0.2rem;
+  }
+
+  dt {
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+  }
+
+  dd {
+    display: grid;
+    gap: 0.1rem;
+    margin: 0;
+  }
+
+  strong {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.1rem;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.source {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.missing {
+  color: var(--ink-soft);
+  font-style: italic;
+}
+
+form {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 22rem;
+
+  label:not(:first-of-type) {
+    margin-top: 0.5rem;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
