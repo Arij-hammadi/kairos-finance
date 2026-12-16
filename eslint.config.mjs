@@ -27,10 +27,7 @@ export default defineConfig([
       ],
       // Type-only imports must be marked "type" (pairs with verbatimModuleSyntax).
       // Inline style keeps a single import per module: import { type A, b } from 'x'.
-      '@typescript-eslint/consistent-type-imports': [
-        'error',
-        { fixStyle: 'inline-type-imports' },
-      ],
+      '@typescript-eslint/consistent-type-imports': ['error', { fixStyle: 'inline-type-imports' }],
     },
   },
 
