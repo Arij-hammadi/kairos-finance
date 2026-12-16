@@ -28,6 +28,7 @@ import {
   moveMoneyForGoal,
 } from '../services/bank.service.js';
 import { trackCommitments } from '../services/commitment-tracking.service.js';
+import { applyIncome, loadIncomeSettings } from '../services/income.service.js';
 import {
   COMFORTABLE_SHARE,
   computeMonthlyCashflow,
@@ -159,7 +160,10 @@ async function loadBankData(userId: string, now: Date): Promise<BankData> {
     const snapshot = await loadBankSnapshot(customerId, now);
     return {
       snapshot,
-      cashflow: computeMonthlyCashflow(snapshot.accounts, snapshot.transactions, now),
+      cashflow: applyIncome(
+        computeMonthlyCashflow(snapshot.accounts, snapshot.transactions, now),
+        await loadIncomeSettings(userId),
+      ),
       financialStatus: 'available',
     };
   } catch (err) {

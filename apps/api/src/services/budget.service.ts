@@ -1,6 +1,7 @@
 import type { BankAccount, BankTransaction, FinancialContext, GoalPlan } from '@kairos/shared';
 import { Goal } from '../models/goal.model.js';
 import { computeFinancialContext, payCycleStart } from './financial-context.service.js';
+import { applyIncome, loadIncomeSettings } from './income.service.js';
 import {
   MONTH_MS,
   computeMonthlyCashflow,
@@ -62,10 +63,14 @@ export async function buildFinancialContext(
     contributions: doc.contributions.map((c) => ({ at: c.at, amountMinor: c.amountMinor })),
   }));
 
-  const cashflow = computeMonthlyCashflow(accounts, transactions, now);
+  // The user's income corrections (Step 12b) replace what was detected.
+  const income = await loadIncomeSettings(userId);
+  const cashflow = applyIncome(computeMonthlyCashflow(accounts, transactions, now), income);
   const { plans } = planGoals(goals, cashflow, now);
   // The pay cycle depends on the detected payday: a first pass without goals finds it.
-  const { daysToPayday } = computeFinancialContext(accounts, transactions, now);
+  const { daysToPayday } = computeFinancialContext(accounts, transactions, now, {
+    paydayOverride: income.payday,
+  });
   // With a savings account, goal savings live there (outside the current balance). With a
   // single account, they stay in the current account: that part of the balance is promised.
   const hasSavingsAccount = accounts.some((account) => account.type === 'SAVINGS');
@@ -79,5 +84,6 @@ export async function buildFinancialContext(
       ? Math.round(cashflow.variableSpendingMinor / DAYS_PER_MONTH)
       : null,
     goalSavingsHeldMinor,
+    paydayOverride: income.payday,
   });
 }

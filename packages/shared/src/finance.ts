@@ -1,4 +1,5 @@
 import type { BankTransaction } from './bank.js';
+import type { FinancialStatus } from './context.js';
 
 /**
  * Finance contracts (Step 10): what Kairos understands about the user's transactions.
@@ -72,6 +73,32 @@ export interface CategorySpending {
   /** current / usual, rounded to 2 decimals; null when there is no usual amount. */
   ratio: number | null;
   transactionCount: number;
+}
+
+/** Highest monthly income a user can enter (100,000 TND in millimes): rejects typos. */
+export const MAX_MANUAL_INCOME_MINOR = 100_000_000;
+
+/**
+ * Income corrections entered by the user (Step 12b). Null means "use what Kairos detects":
+ * useful for irregular incomes (freelancers) or a payday the bank data does not show.
+ */
+export interface IncomeSettings {
+  /** Monthly income in millimes, or null to use the detected average. */
+  monthlyIncomeMinor: number | null;
+  /** Day of the month the income arrives (1 to 31), or null to use the detected payday. */
+  payday: number | null;
+}
+
+/** What Kairos detected, what the user set, and what is used (Accounts → Your income). */
+export interface IncomeResponse {
+  financialStatus: FinancialStatus;
+  detected: {
+    monthlyIncomeMinor: number | null;
+    payday: number | null;
+    /** Months of history behind the detected average (null without enough history). */
+    monthsObserved: number | null;
+  };
+  manual: IncomeSettings;
 }
 
 export interface SpendingByCategoryResponse {

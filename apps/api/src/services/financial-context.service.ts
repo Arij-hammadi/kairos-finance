@@ -118,6 +118,20 @@ export function detectPayday(transactions: BankTransaction[]): number | null {
 }
 
 /**
+ * Payday detected on the current account, internal transfers excluded (Accounts page).
+ */
+export function detectPaydayOf(
+  accounts: BankAccount[],
+  allTransactions: BankTransaction[],
+): number | null {
+  const current = accounts.find((account) => account.type === 'CURRENT');
+  if (!current) return null;
+  return detectPayday(
+    excludeInternalTransfers(allTransactions).filter((tx) => tx.accountId === current.accountId),
+  );
+}
+
+/**
  * Recurring bills: same payee in at least 2 months, at most about once a month,
  * around the same day. Returns the next expected occurrence of each.
  */
@@ -172,6 +186,8 @@ export interface BudgetInputs {
   usualDailySpendingMinor?: number | null;
   /** Goal savings kept inside the current account (no savings account): not spendable. */
   goalSavingsHeldMinor?: number;
+  /** Payday set by the user (Step 12b); replaces the detected one when not null. */
+  paydayOverride?: number | null;
 }
 
 /** Builds the financial context of the user's current account. */
@@ -183,6 +199,7 @@ export function computeFinancialContext(
     goalsReserveMinor = 0,
     usualDailySpendingMinor = null,
     goalSavingsHeldMinor = 0,
+    paydayOverride = null,
   }: BudgetInputs = {},
 ): FinancialContext {
   const current = accounts.find((account) => account.type === 'CURRENT');
@@ -191,7 +208,7 @@ export function computeFinancialContext(
   );
 
   // --- Payday ---
-  const payday = detectPayday(transactions);
+  const payday = paydayOverride ?? detectPayday(transactions);
   const daysToPayday =
     payday === null
       ? null

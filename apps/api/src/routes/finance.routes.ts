@@ -1,14 +1,27 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import type { EnrichedTransactionsResponse, SpendingByCategoryResponse } from '@kairos/shared';
+import {
+  MAX_MANUAL_INCOME_MINOR,
+  type EnrichedTransactionsResponse,
+  type FinancialStatus,
+  type IncomeResponse,
+  type IncomeSettings,
+  type SpendingByCategoryResponse,
+} from '@kairos/shared';
 import { acquireSignals } from '../lib/context-signals.js';
 import { HttpError } from '../lib/http-error.js';
 import { requireAuth } from '../middleware/require-auth.js';
+import { requireCalmContext } from '../middleware/require-calm-context.js';
+import { validateBody } from '../middleware/validate.js';
+import { User } from '../models/user.model.js';
 import {
   ANALYSIS_WINDOW_DAYS,
   getLinkedCustomerId,
   loadBankSnapshot,
 } from '../services/bank.service.js';
+import { detectPaydayOf } from '../services/financial-context.service.js';
+import { computeMonthlyCashflow } from '../services/goal-planning.service.js';
+import { loadIncomeSettings } from '../services/income.service.js';
 import {
   enrichTransactions,
   summarizeSpendingByCategory,
@@ -20,6 +33,12 @@ const SPENDING_PERIOD_DAYS = 30;
 
 const transactionsQuerySchema = z.object({
   days: z.coerce.number().int().min(1).max(ANALYSIS_WINDOW_DAYS).default(30),
+});
+
+/** Income corrections: null keeps what Kairos detects; amounts in millimes. */
+const incomeSchema = z.strictObject({
+  monthlyIncomeMinor: z.number().int().min(0).max(MAX_MANUAL_INCOME_MINOR).nullable(),
+  payday: z.number().int().min(1).max(31).nullable(),
 });
 
 /** Finance features (Step 10): what Kairos understands about the user's money. */
@@ -59,6 +78,63 @@ financeRouter.get('/transactions', async (req, res) => {
   // Personal financial data: never stored by browsers or intermediate caches.
   res.setHeader('Cache-Control', 'no-store');
   res.json(body);
+});
+
+/**
+ * Your income (Step 12b): what Kairos detected from the bank, and the corrections the user
+ * entered. Without a bank, only the corrections are known.
+ */
+financeRouter.get('/income', async (req, res) => {
+  const userId = req.auth?.userId ?? '';
+  const now = new Date();
+  const body: IncomeResponse = {
+    financialStatus: 'available',
+    detected: { monthlyIncomeMinor: null, payday: null, monthsObserved: null },
+    manual: await loadIncomeSettings(userId),
+  };
+  try {
+    const customerId = await getLinkedCustomerId(userId);
+    const { accounts, transactions } = await loadBankSnapshot(customerId, now);
+    const cashflow = computeMonthlyCashflow(accounts, transactions, now);
+    body.detected = {
+      monthlyIncomeMinor: cashflow?.incomeMinor ?? null,
+      payday: detectPaydayOf(accounts, transactions),
+      monthsObserved: cashflow?.monthsObserved ?? null,
+    };
+  } catch (err) {
+    const status: FinancialStatus | null =
+      err instanceof HttpError && err.code === 'bank_not_linked'
+        ? 'bank_not_linked'
+        : err instanceof HttpError && err.status >= 500
+          ? 'bank_unavailable'
+          : null;
+    if (!status) throw err;
+    body.financialStatus = status;
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  res.json(body);
+});
+
+/**
+ * Saves the user's income corrections. They change every plan and the daily amount, so in an
+ * unusual session a code is asked first (step-up, ADR 0026). The log never holds an amount.
+ */
+financeRouter.put('/income', requireCalmContext, validateBody(incomeSchema), async (req, res) => {
+  const { monthlyIncomeMinor, payday } = req.body as IncomeSettings;
+  await User.updateOne(
+    { _id: req.auth?.userId },
+    { manualIncomeMinor: monthlyIncomeMinor, manualPayday: payday },
+  );
+  req.log.info(
+    {
+      userId: req.auth?.userId,
+      event: 'income_corrected',
+      income: monthlyIncomeMinor !== null,
+      payday: payday !== null,
+    },
+    'income corrections saved',
+  );
+  res.status(204).end();
 });
 
 /** Spending per category over the last 30 days compared with the user's habits. */

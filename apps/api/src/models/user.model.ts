@@ -26,6 +26,10 @@ const userSchema = new Schema(
     // --- Bank link (open-banking consent, simulated) ---
     // Random customer reference at the bank; null when no bank is linked.
     bankCustomerId: { type: String, default: null },
+
+    // --- Income corrections (Step 12b): null = use what Kairos detects from the bank ---
+    manualIncomeMinor: { type: Number, default: null, min: 0 },
+    manualPayday: { type: Number, default: null, min: 1, max: 31 },
   },
   { timestamps: true },
 );

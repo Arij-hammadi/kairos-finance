@@ -26,6 +26,7 @@ import {
 } from '../services/coach.service.js';
 import { buildKairosContext } from '../services/context.service.js';
 import { payCycleStart } from '../services/financial-context.service.js';
+import { applyIncome, loadIncomeSettings } from '../services/income.service.js';
 import {
   computeMonthlyCashflow,
   planGoals,
@@ -58,7 +59,10 @@ async function loadBankInsights(
     scoreAnomalies: false,
   });
   return {
-    cashflow: computeMonthlyCashflow(accounts, transactions, now),
+    cashflow: applyIncome(
+      computeMonthlyCashflow(accounts, transactions, now),
+      await loadIncomeSettings(userId),
+    ),
     // Without the AI categorizer, categories are unknown: no category advice at all.
     categories: enriched.models.categorizer
       ? summarizeSpendingByCategory(enriched.transactions, now)
