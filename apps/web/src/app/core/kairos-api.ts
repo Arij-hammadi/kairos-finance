@@ -10,6 +10,7 @@ import {
   type CommitmentsResponse,
   type ContributionResponse,
   type CreateGoalRequest,
+  type DemoStatusResponse,
   type DevicesResponse,
   type GoalDraft,
   type GoalPreviewResponse,
@@ -106,6 +107,11 @@ export class KairosApi {
    */
   changePassword(request: ChangePasswordRequest): Promise<ChangePasswordResponse> {
     return firstValueFrom(this.http.post<ChangePasswordResponse>('/api/auth/password', request));
+  }
+
+  /** Demo mode (Step 12): whether it is on, and what the API sees about this request. */
+  getDemoStatus(): Promise<DemoStatusResponse> {
+    return firstValueFrom(this.http.get<DemoStatusResponse>('/api/demo'));
   }
 
   /** Whether two-factor authentication is on for this account. */

@@ -1,0 +1,91 @@
+@if (demo.enabled()) {
+  <div class="demo" [class.active]="demo.active()">
+    @if (open()) {
+      <section id="demo-panel" class="panel" aria-labelledby="demo-title">
+        <h2 id="demo-title">Demo mode</h2>
+        <p class="lead">
+          Pretend the next requests come from somewhere else, then watch Kairos adapt. Reloading the
+          page brings everything back to reality.
+        </p>
+
+        <fieldset>
+          <legend>Where you are</legend>
+          @for (entry of places; track entry[0]) {
+            <label class="choice">
+              <input
+                type="radio"
+                name="demo-place"
+                [checked]="demo.place() === entry[0]"
+                (change)="choosePlace(entry[0])"
+              />
+              {{ entry[1].label }}
+            </label>
+          }
+        </fieldset>
+
+        <label class="choice device">
+          <input
+            type="checkbox"
+            [checked]="demo.otherDevice()"
+            (change)="toggleDevice($any($event.target).checked)"
+          />
+          Use another device (like a stolen cookie)
+        </label>
+
+        @if (seen(); as signals) {
+          <dl class="seen" aria-live="polite">
+            <div>
+              <dt>Kairos sees</dt>
+              <dd>
+                {{ signals.geo?.country ?? 'no country' }} · {{ signals.ipMasked ?? 'unknown IP' }}
+              </dd>
+            </div>
+            <div>
+              <dt>Device</dt>
+              <dd>{{ demo.otherDevice() ? 'another device' : 'this browser' }}</dd>
+            </div>
+            <div>
+              <dt>Time zone</dt>
+              <dd>
+                {{ signals.effectiveTimezone }}
+                @if (signals.timezoneMismatch) {
+                  <strong>· does not match the network</strong>
+                }
+              </dd>
+            </div>
+          </dl>
+        }
+
+        <details>
+          <summary>Three things to try</summary>
+          <ol>
+            <li>
+              Sign in with <em>Tunisia</em>, then switch to <em>France</em> and refresh Today: the
+              session becomes unusual, amounts are hidden, and Add money asks for a code.
+            </li>
+            <li>
+              Tick <em>another device</em> and open any page: the session is closed at once, as with
+              a stolen cookie.
+            </li>
+            <li>
+              Sign out, choose <em>Japan</em> and another device, sign in again: Kairos asks for a
+              code, or blocks the sign-in without two-step verification.
+            </li>
+          </ol>
+        </details>
+
+        <button type="button" class="link" (click)="reset()">Back to reality</button>
+      </section>
+    }
+
+    <button
+      type="button"
+      class="toggle"
+      [attr.aria-expanded]="open()"
+      aria-controls="demo-panel"
+      (click)="open.set(!open())"
+    >
+      Demo{{ demo.active() ? ' · on' : '' }}
+    </button>
+  </div>
+}

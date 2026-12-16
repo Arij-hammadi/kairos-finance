@@ -1,4 +1,6 @@
 import { type HttpInterceptorFn } from '@angular/common/http';
+import { inject } from '@angular/core';
+import { DemoService } from './demo.service';
 import { getClientTimezone, getDeviceId } from './device-id';
 
 /**
@@ -8,7 +10,13 @@ import { getClientTimezone, getDeviceId } from './device-id';
 export const contextHeadersInterceptor: HttpInterceptorFn = (req, next) => {
   if (!req.url.startsWith('/api/')) return next(req);
 
-  const headers: Record<string, string> = { 'X-Client-Device': getDeviceId() };
+  // Demo mode (Step 12) may pretend to be another device or another network.
+  const demo = inject(DemoService);
+  const headers: Record<string, string> = {
+    'X-Client-Device': demo.deviceOverride() ?? getDeviceId(),
+  };
+  const demoIp = demo.ip();
+  if (demoIp) headers['X-Demo-Ip'] = demoIp;
   const timezone = getClientTimezone();
   if (timezone) headers['X-Client-Timezone'] = timezone;
 
