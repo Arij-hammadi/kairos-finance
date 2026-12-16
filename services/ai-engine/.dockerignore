@@ -1,0 +1,11 @@
+# Build context of the AI engine image: the code and the lock file only.
+.venv
+models
+tests
+**/__pycache__
+.pytest_cache
+.ruff_cache
+# Secrets never enter an image.
+.env
+.env.*
+!.env.example

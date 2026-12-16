@@ -1,0 +1,61 @@
+# Kairos in containers (Step 14): `docker compose up --build`, then http://localhost:8080.
+# MongoDB stays on Atlas. Secrets come from the .env file next to this one (never committed,
+# see .env.example); a missing secret stops compose before anything starts.
+name: kairos
+
+# Hardening shared by every container: no Linux capabilities, no privilege escalation,
+# a read-only file system (only /tmp is writable, in memory).
+x-hardening: &hardening
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  restart: unless-stopped
+
+services:
+  ai-engine:
+    <<: *hardening
+    build: ./services/ai-engine
+    environment:
+      AI_ENGINE_API_KEY: ${AI_ENGINE_API_KEY:?set AI_ENGINE_API_KEY in .env}
+
+  mock-bank:
+    <<: *hardening
+    build:
+      context: .
+      dockerfile: apps/mock-bank/Dockerfile
+    environment:
+      MOCK_BANK_API_KEY: ${MOCK_BANK_API_KEY:?set MOCK_BANK_API_KEY in .env}
+
+  api:
+    <<: *hardening
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      MONGODB_URI: ${MONGODB_URI:?set MONGODB_URI in .env}
+      MONGODB_DB_NAME: ${MONGODB_DB_NAME:-kairos_dev}
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:?set TOTP_ENCRYPTION_KEY in .env}
+      # Other containers are reached by their service name on the compose network.
+      MOCK_BANK_URL: http://mock-bank:4000
+      MOCK_BANK_API_KEY: ${MOCK_BANK_API_KEY:?set MOCK_BANK_API_KEY in .env}
+      AI_ENGINE_URL: http://ai-engine:8000
+      AI_ENGINE_API_KEY: ${AI_ENGINE_API_KEY:?set AI_ENGINE_API_KEY in .env}
+    depends_on:
+      mock-bank:
+        condition: service_healthy
+      ai-engine:
+        condition: service_healthy
+
+  web:
+    <<: *hardening
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    # The only published port, and on this computer only (127.0.0.1): the API, the bank and
+    # the AI engine are reachable from inside the compose network, never from outside.
+    ports:
+      - '127.0.0.1:8080:8080'
+    depends_on:
+      api:
+        condition: service_healthy

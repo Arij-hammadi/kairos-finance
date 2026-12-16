@@ -1,0 +1,19 @@
+# Build context of the Node images (the repository root): sources and lock files only.
+**/node_modules
+**/dist
+**/.angular
+**/coverage
+**/*.tsbuildinfo
+.git
+.github
+.husky
+.vscode
+docs
+services
+
+# Secrets never enter an image: they are given to the containers at run time.
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+**/*.key
