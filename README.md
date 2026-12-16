@@ -187,12 +187,9 @@ GitHub Actions runs all of them on every push, and builds the four Docker images
 
 ## Limitations and future work
 
-- One linked bank per user; linking several banks is future work.
+- One bank connection per user: Kairos reads all its accounts (current and savings), but accounts
+  held at several different banks cannot be linked together yet; that is future work.
 - Behind a reverse proxy the API sees the proxy's address: a real deployment would trust exactly
   one proxy hop.
 - The routes and the database code are covered by type checking and manual tests, not yet by
   integration tests.
-
-## License
-
-[MIT](LICENSE)
