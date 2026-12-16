@@ -69,3 +69,18 @@ jobs:
       - run: uv run --locked ruff check .
       - run: uv run --locked ruff format --check .
       - run: uv run --locked pytest
+
+  docker-images:
+    name: Docker images
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      # Built only, never pushed to a registry: proves the four Dockerfiles still work.
+      - run: docker build --file apps/api/Dockerfile --tag kairos-api .
+      - run: docker build --file apps/mock-bank/Dockerfile --tag kairos-mock-bank .
+      - run: docker build --file apps/web/Dockerfile --tag kairos-web .
+      - run: docker build --tag kairos-ai-engine services/ai-engine

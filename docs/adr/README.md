@@ -43,6 +43,7 @@ Format: Context, Decision, Alternatives considered, Consequences (see [ADR 0001]
 | [0036](0036-demo-panel.md)                                        | Demo panel                                                       | Accepted | R2, R3, R4  |
 | [0037](0037-income-transparency-and-corrections.md)               | Income transparency and corrections                              | Accepted | R1, R2, R4  |
 | [0038](0038-unit-tests-and-continuous-integration.md)             | Unit tests and continuous integration                            | Accepted | R4, R5      |
+| [0039](0039-containers-with-docker-compose.md)                    | Containers with Docker Compose                                   | Accepted | R5          |
 
 ## Adding a decision
 
