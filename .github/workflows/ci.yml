@@ -84,3 +84,20 @@ jobs:
       - run: docker build --file apps/mock-bank/Dockerfile --tag kairos-mock-bank .
       - run: docker build --file apps/web/Dockerfile --tag kairos-web .
       - run: docker build --tag kairos-ai-engine services/ai-engine
+
+  secrets:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # The whole history, not only the last commit: a secret removed later is still public.
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Fails the job if any commit holds a secret; findings are printed without their values.
+      - run: >-
+          docker run --rm -v "$PWD:/repo"
+          -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo
+          ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --verbose
