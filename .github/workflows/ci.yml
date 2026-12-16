@@ -1,0 +1,71 @@
+# Continuous integration (Step 13): every push to main and every pull request runs the same
+# checks as a developer's machine. Nothing is deployed and no secret is needed: the tests
+# use no database, no bank and no trained model.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Read-only token: this workflow never writes to the repository.
+permissions:
+  contents: read
+
+# A new push cancels the run of the previous one on the same branch.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web-and-api:
+    name: Angular, API and shared types
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # Exactly the versions of package-lock.json; install scripts are never run.
+      - run: npm ci --ignore-scripts
+
+      # The API and Angular import @kairos/shared from its compiled dist folder.
+      - run: npm run build:shared
+
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck:api
+      - run: npm run typecheck:bank
+      - run: npm run test:api
+      - run: npm run test:web
+      - run: npm run build:web
+
+  ai-engine:
+    name: AI engine (Python)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: services/ai-engine
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@v10.3.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: services/ai-engine/uv.lock
+
+      # --locked: fails if uv.lock does not match pyproject.toml. Python 3.14 comes from
+      # .python-version. The tests train small models themselves: none is downloaded.
+      - run: uv sync --locked
+      - run: uv run --locked ruff check .
+      - run: uv run --locked ruff format --check .
+      - run: uv run --locked pytest
