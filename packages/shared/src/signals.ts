@@ -14,6 +14,13 @@ export interface GeoLocation {
   longitude: number;
 }
 
+/** Demo mode (Step 12): whether simulated contexts are accepted, and what the API sees now. */
+export interface DemoStatusResponse {
+  enabled: boolean;
+  /** Null when demo mode is off: nothing is described outside a demo. */
+  signals: ContextSignalsView | null;
+}
+
 /** Safe-to-display view of the signals acquired for the current request. */
 export interface ContextSignalsView {
   /** Masked IP (e.g. "41.230.62.x"), "localhost", or null if unknown. */
