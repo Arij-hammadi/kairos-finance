@@ -29,6 +29,31 @@
   color-scheme: light;
 }
 
+/* The part opened from a menu shortcut is marked for a moment (private-layout.ts). */
+.arrived {
+  border-radius: 14px;
+  animation: arrived 1.6s ease-out;
+}
+
+@keyframes arrived {
+  from {
+    outline: 3px solid var(--cobalt);
+    outline-offset: 6px;
+  }
+  to {
+    outline: 3px solid transparent;
+    outline-offset: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrived {
+    animation: none;
+    outline: 3px solid var(--cobalt);
+    outline-offset: 6px;
+  }
+}
+
 /* A section opened from the menu stays clear of the top bar. */
 html {
   scroll-padding-top: 4rem;

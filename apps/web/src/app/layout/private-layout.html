@@ -63,9 +63,12 @@
                 <ul class="children">
                   @for (child of section.children; track child.fragment) {
                     <li>
-                      <a [routerLink]="section.link" [fragment]="child.fragment">{{
-                        child.label
-                      }}</a>
+                      <a
+                        [routerLink]="section.link"
+                        [fragment]="child.fragment"
+                        (click)="showPart(child.fragment)"
+                        >{{ child.label }}</a
+                      >
                     </li>
                   }
                 </ul>

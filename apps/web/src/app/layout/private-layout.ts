@@ -50,7 +50,10 @@ const GROUPS: NavGroup[] = [
         label: 'Accounts',
         link: '/accounts',
         icon: 'bank',
-        children: [{ label: 'Bank consent', fragment: 'consent' }],
+        children: [
+          { label: 'Your income', fragment: 'income' },
+          { label: 'Bank consent', fragment: 'consent' },
+        ],
       },
     ],
   },
@@ -81,6 +84,45 @@ const GROUPS: NavGroup[] = [
     ],
   },
 ];
+
+/** How long a menu shortcut keeps its part of the page in view while the page loads. */
+const SETTLE_MS = 4000;
+
+/** How long the part opened from the menu stays marked (class `arrived`, styles.scss). */
+const MARK_MS = 1600;
+
+/** What the user does to scroll by themselves: the shortcut then lets go. */
+const USER_SCROLL = ['wheel', 'touchstart', 'keydown'] as const;
+
+/**
+ * Scrolls to the element with this id, and again each time the page changes size for a few
+ * seconds: the router scrolls once, before the bank answers, and the content that arrives
+ * later pushes the part out of view. Returns a function that stops it.
+ */
+function keepInView(id: string): () => void {
+  let marked = false;
+  const align = (): void => {
+    const part = document.getElementById(id);
+    if (!part) return;
+    part.scrollIntoView({ block: 'start' });
+    // The last part of a page can't reach the top: a short mark shows where the user is.
+    if (!marked) {
+      marked = true;
+      part.classList.add('arrived');
+      setTimeout(() => part.classList.remove('arrived'), MARK_MS);
+    }
+  };
+  const observer = new ResizeObserver(align);
+  const stop = (): void => {
+    observer.disconnect();
+    clearTimeout(timer);
+    for (const type of USER_SCROLL) window.removeEventListener(type, stop);
+  };
+  const timer = setTimeout(stop, SETTLE_MS);
+  for (const type of USER_SCROLL) window.addEventListener(type, stop, { passive: true });
+  observer.observe(document.body);
+  return stop;
+}
 
 /** Below this width the menu covers the page instead of sitting beside it. */
 const NARROW = '(max-width: 60rem)';
@@ -122,6 +164,15 @@ export class PrivateLayout {
       this.media.removeEventListener('change', onChange);
       navigation.unsubscribe();
     });
+  }
+
+  private stopKeeping: (() => void) | null = null;
+
+  /** A shortcut to a part of a page: works after the page loads, and when clicked again. */
+  protected showPart(fragment: string): void {
+    this.closeIfOverlay();
+    this.stopKeeping?.();
+    this.stopKeeping = keepInView(fragment);
   }
 
   protected toggleMenu(): void {
