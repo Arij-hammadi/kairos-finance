@@ -22,6 +22,7 @@
     "build": "npm run build:shared && npm run build:api && npm run build:bank && npm run build:web",
     "typecheck:api": "npm run typecheck -w @kairos/api",
     "test:web": "npm run test -w @kairos/web -- --watch=false",
+    "test:api": "npm run test -w @kairos/api",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint .",
